@@ -10,7 +10,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 export const metadata = {
   title: "Karenina | Product Designer",
-  description: "I’ve been working as UIUX Designer for 5 Years and through this role I got good opportunity to work with agencies and companies such as BusyPeople LLC, Perum Peruri, Telkom Indonesia, Narasi TV, and Weekend Inc.",
+  description: " Indonesian designer with 5+ years of experience specializing in gamification and product strategy.",
 };
 
 export default function RootLayout({ children }) {
