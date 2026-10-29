@@ -110,6 +110,7 @@ body {
   height: var(--ph);
   transform-style: preserve-3d;
   will-change: transform;
+  z-index: 20;
 }
 
 /* Chained Nested Panel Nodes (Panels 2 through 8) */
@@ -150,7 +151,6 @@ body {
 .panel-card.active {
   box-shadow: 0 42px 75px -20px rgba(0, 0, 0, .6), 0 0 0 2.5px var(--pink), 0 0 28px rgba(255, 79, 139, 0.28);
   opacity: 1;
-  z-index: 10;
 }
 .panel-card:not(.active) {
   opacity: 0.9;

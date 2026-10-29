@@ -152,16 +152,59 @@ export default function Home() {
         const sign = h % 2 === 0 ? -1 : 1;
         const deg = sign * foldFraction * 180;
 
+        // Dynamic z-index and negative z-translation layer stack:
+        // Panels 2..8 are placed at z = -(h + 1) * foldFraction * 1.5px
+        // When folded (foldFraction -> 1), panel 1 is at z=0, panel 2 at z=-1.5px, ... panel 8 at z=-10.5px.
+        // This physically separates layers in 3D depth, preventing coplanar z-fighting or bleeding!
+        const zLayerOffset = -((h + 1) * foldFraction * 1.5).toFixed(2);
+
         if (isMobile) {
-          node.style.transform = `rotateX(${deg.toFixed(3)}deg)`;
+          node.style.transform = `translate3d(0,0,${zLayerOffset}px) rotateX(${deg.toFixed(3)}deg)`;
         } else {
-          node.style.transform = `rotateY(${deg.toFixed(3)}deg)`;
+          node.style.transform = `translate3d(0,0,${zLayerOffset}px) rotateY(${deg.toFixed(3)}deg)`;
         }
 
         // Realistic crease occlusion shadow tied to the hinge fold angle
         const occlusion = (foldFraction * 0.85).toFixed(3);
         node.style.setProperty("--crease-opacity", occlusion);
       }
+
+      // --- DYNAMIC Z-INDEX, POINTER EVENTS, AND CULLING ---
+      // When closed (s ~ 0), Panel 1 has the highest zIndex (20), Panel 2 has 19, ... down to Panel 8 (13).
+      // When unfolded and panning (s > P_UNFOLD_END), active panel gets the highest elevation (20).
+      // Panels that are closed/tucked away have pointer-events disabled to prevent ghost clicks.
+      const isClosedState = s <= 0.005;
+
+      cards.forEach((card, idx) => {
+        if (!card) return;
+        
+        if (idx === 0) {
+          card.style.zIndex = "25";
+          card.style.pointerEvents = "auto";
+        } else {
+          // Compute hinge fold fraction for this panel
+          const h = idx - 1;
+          const startH = h * 0.045;
+          const durH = 0.14;
+          const endH = startH + durH;
+          const foldFraction = s >= endH ? 0.0 : s > startH ? 1.0 - ease((s - startH) / durH) : 1.0;
+
+          // When closed or mostly folded behind previous panels, disable pointer events
+          if (isClosedState || foldFraction > 0.85) {
+            card.style.pointerEvents = "none";
+          } else {
+            card.style.pointerEvents = "auto";
+          }
+
+          if (s <= P_UNFOLD_END) {
+            // Unfolding phase: Inverted stacking order guarantees cover is on top
+            card.style.zIndex = `${20 - idx}`;
+          } else {
+            // Showcase panning phase: Active panel elevated
+            card.style.zIndex = idx === activeIdx ? "25" : `${15 - idx}`;
+          }
+        }
+      });
 
       // --- PHASE 2: CENTERING & HORIZONTAL SHOWCASE PANNING ---
       if (isMobile) {
