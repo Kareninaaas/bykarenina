@@ -65,7 +65,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Scroll container: native horizontal scroll, its position is the animation clock */
+/* Scroll container: on desktop its scrollLeft is the animation clock */
 .viewport {
   position: relative;
   height: 100%;
@@ -214,6 +214,7 @@ p { margin: 0; max-width: 34ch; }
   text-transform: uppercase;
   position: relative;
 }
+.hint .m { display: none; }
 
 /* Visuals: flex to the space left in the panel */
 .mock {
@@ -307,7 +308,7 @@ button.copy {
   font: 600 11px/1 var(--f-mono);
   letter-spacing: .08em;
   text-transform: uppercase;
-  padding: 10px 12px;
+  padding: 12px 14px;
   background: var(--on-blue);
   color: #1b2bb8;
   border: 0;
@@ -337,6 +338,35 @@ button.copy:focus-visible, .viewport:focus-visible { outline: 2px solid var(--pi
 .hud .title { white-space: nowrap; }
 .hud .angle { min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .hud .title { display: none; } }
+
+/* ---------- Mobile: vertical paper stack, folds on the X axis ---------- */
+@media (max-width: 768px) {
+  .viewport { overflow: hidden; touch-action: none; cursor: default; overscroll-behavior: none; }
+  .stage { touch-action: none; }
+  .zine {
+    flex-direction: column;
+    left: 50%;
+    top: 0;
+    margin-top: 0;
+    margin-left: calc(var(--pw) / -2);
+  }
+  .panel { flex: 0 0 var(--ph); }
+  .panel:nth-child(odd)  { transform-origin: top center; }
+  .panel:nth-child(even) { transform-origin: bottom center; }
+
+  /* Lighter shadow and two-stop gradients keep compositing cheap on phones */
+  .panel { box-shadow: 0 10px 16px -12px rgba(0, 0, 0, .5); }
+  .panel:nth-child(odd)::after {
+    background: linear-gradient(180deg, rgba(0, 0, 0, .34) 0%, rgba(0, 0, 0, 0) 55%);
+  }
+  .panel:nth-child(even)::after {
+    background: linear-gradient(0deg, rgba(0, 0, 0, .46) 0%, rgba(0, 0, 0, .14) 60%);
+  }
+  .hint .d { display: none; }
+  .hint .m { display: inline; }
+  .cover h1 { font-size: 72px; }
+  h2 { font-size: 30px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

@@ -49,17 +49,35 @@ export default function Home() {
 
     const panels = Array.prototype.slice.call(zine.children);
     const N = panels.length;
-    const TH0 = (58 * Math.PI) / 180; // fold angle at rest
-    const MARGIN = 24;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    const mq = window.matchMedia("(max-width: 768px)");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const MARGIN = 24;
+
+    // Layout state
+    let mobile = false;
+    let TH0 = (58 * Math.PI) / 180;
     let vw = 0;
     let vh = 0;
-    let W = 300;
+    let PW = 300;
+    let PH = 500;
+    let S = 300;
+    let stageLen = 0;
+    let panMax = 0;
     let scrollDist = 1600;
+    let uEnd = 0.45;
+    let pStart = 0.3;
+    let stops = [0];
+
+    // Animation state
     let target = 0;
     let cur = 0;
     let raf = 0;
+    let pull = null;
+    let wheelT = 0;
+    let suppressT = 0;
+    let suppress = false;
+    let lastAngle = "";
 
     function clamp(v, a, b) {
       return Math.min(b, Math.max(a, v));
@@ -70,32 +88,45 @@ export default function Home() {
 
     function render() {
       const s = cur;
-      const u = ease(clamp(s / 0.45, 0, 1)); // unfold progress
-      const th = TH0 * (1 - u); // current fold angle
+      const u = ease(clamp(s / uEnd, 0, 1));
+      const th = TH0 * (1 - u);
       const c = Math.cos(th);
       const fold = 1 - u;
 
       scene.style.setProperty("--fold", fold.toFixed(3));
-      if (!reduce) {
-        scene.style.transform = `rotateX(${(4 * fold).toFixed(2)}deg) rotateY(${(-9 * fold).toFixed(2)}deg)`;
+
+      // Placement along scroll axis: centre while it fits, then pan across flat strip
+      const length = N * S * c;
+      const base = Math.max(MARGIN, (stageLen - length) / 2);
+      const pan = panMax * clamp((s - pStart) / (1 - pStart), 0, 1);
+      const pos = (base - pan).toFixed(2);
+
+      if (mobile) {
+        scene.style.transform = `translateZ(${(-0.5 * PH * Math.sin(th)).toFixed(1)}px)`;
+        zine.style.transform = `translate3d(0,${pos}px,0)`;
+      } else {
+        scene.style.transform = reduce
+          ? ""
+          : `rotateX(${(4 * fold).toFixed(2)}deg) rotateY(${(-9 * fold).toFixed(2)}deg)`;
+        zine.style.transform = `translate3d(${pos}px,0,0)`;
       }
 
-      // Horizontal placement: centre while the zine fits, then pan across the flat strip
-      const width = N * W * c;
-      const base = Math.max(MARGIN, (vw - width) / 2);
-      const panMax = Math.max(0, N * W + 2 * MARGIN - vw);
-      const pan = panMax * clamp((s - 0.3) / 0.7, 0, 1);
-      zine.style.transform = `translate3d(${(base - pan).toFixed(2)}px,0,0)`;
-
       for (let k = 0; k < N; k++) {
-        const odd = k % 2 === 0; // CSS :nth-child(odd) is index 0, 2, 4 ...
-        const shift = (odd ? k : k + 1) * W * (c - 1); // pull each hinge in to the zigzag position
-        const rot = odd ? -th : th;
-        panels[k].style.transform = `translateX(${shift.toFixed(2)}px) rotateY(${rot.toFixed(4)}rad)`;
+        const odd = k % 2 === 0;
+        const shift = ((odd ? k : k + 1) * S * (c - 1)).toFixed(2);
+        if (mobile) {
+          panels[k].style.transform = `translateY(${shift}px) rotateX(${(odd ? th : -th).toFixed(4)}rad)`;
+        } else {
+          panels[k].style.transform = `translateX(${shift}px) rotateY(${(odd ? -th : th).toFixed(4)}rad)`;
+        }
       }
 
       bar.style.width = `${(s * 100).toFixed(1)}%`;
-      angleEl.textContent = `${Math.round((th * 180) / Math.PI)}° fold`;
+      const a = `${Math.round((th * 180) / Math.PI)}° fold`;
+      if (a !== lastAngle) {
+        angleEl.textContent = a;
+        lastAngle = a;
+      }
     }
 
     function tick() {
@@ -106,7 +137,7 @@ export default function Home() {
         raf = 0;
         return;
       }
-      cur += d * 0.12;
+      cur += d * (pull ? 0.4 : 0.12);
       render();
       raf = requestAnimationFrame(tick);
     }
@@ -117,25 +148,154 @@ export default function Home() {
 
     function measure() {
       const keep = target;
+      mobile = mq.matches;
       vw = viewport.clientWidth;
       vh = viewport.clientHeight;
-      if (vw >= 1000) W = clamp(vw * 0.21, 260, 320);
-      else if (vw >= 600) W = 280;
-      else W = clamp(vw * 0.72, 230, 300);
-      const H = clamp(vh * 0.74, 380, 560);
-      scene.style.setProperty("--pw", `${W}px`);
-      scene.style.setProperty("--ph", `${H}px`);
-      stage.style.perspective = `${clamp(vw * 1.6, 1400, 2200)}px`;
+
+      if (mobile) {
+        TH0 = (54 * Math.PI) / 180;
+        PW = Math.min(vw * 0.85, 440);
+        PH = clamp(vh * 0.6, 340, 560);
+        S = PH;
+        stageLen = vh;
+        panMax = Math.max(0, N * S + 2 * MARGIN - vh);
+        const d1 = vh * 0.85;
+        scrollDist = Math.max(1, d1 + panMax);
+        uEnd = d1 / scrollDist;
+        pStart = uEnd;
+        track.style.width = "100%";
+        stage.style.perspective = "1200px";
+        viewport.scrollLeft = 0;
+
+        stops = [0];
+        for (let i = 0; i < N; i++) {
+          const panI = MARGIN + i * S + S / 2 - vh / 2;
+          const sI = panMax > 0 ? uEnd + (1 - uEnd) * clamp(panI / panMax, 0, 1) : uEnd;
+          if (sI - stops[stops.length - 1] > 0.004) stops.push(sI);
+        }
+      } else {
+        TH0 = (58 * Math.PI) / 180;
+        if (vw >= 1000) PW = clamp(vw * 0.21, 260, 320);
+        else if (vw >= 600) PW = 280;
+        else PW = clamp(vw * 0.72, 230, 300);
+        PH = clamp(vh * 0.74, 380, 560);
+        S = PW;
+        stageLen = vw;
+        panMax = Math.max(0, N * S + 2 * MARGIN - vw);
+        scrollDist = Math.max(vw * 1.5, N * S * 0.9);
+        uEnd = 0.45;
+        pStart = 0.3;
+        track.style.width = `${vw + scrollDist}px`;
+        stage.style.perspective = `${clamp(vw * 1.6, 1400, 2200)}px`;
+        viewport.scrollLeft = keep * scrollDist;
+      }
+
+      scene.style.setProperty("--pw", `${PW}px`);
+      scene.style.setProperty("--ph", `${PH}px`);
       stage.style.width = `${vw}px`;
-      scrollDist = Math.max(vw * 1.5, N * W * 0.9);
-      track.style.width = `${vw + scrollDist}px`;
-      viewport.scrollLeft = keep * scrollDist;
       target = keep;
       cur = keep;
       render();
     }
 
+    function nearestStop(s) {
+      let best = stops[0];
+      let bd = Infinity;
+      for (let i = 0; i < stops.length; i++) {
+        const d = Math.abs(stops[i] - s);
+        if (d < bd) {
+          bd = d;
+          best = stops[i];
+        }
+      }
+      return best;
+    }
+
+    function stepStop(dir) {
+      let idx = 0;
+      let bd = Infinity;
+      for (let i = 0; i < stops.length; i++) {
+        const d = Math.abs(stops[i] - target);
+        if (d < bd) {
+          bd = d;
+          idx = i;
+        }
+      }
+      idx = clamp(idx + dir, 0, stops.length - 1);
+      target = stops[idx];
+      kick();
+    }
+
+    function snapTo(s) {
+      target = nearestStop(clamp(s, 0, 1));
+      kick();
+    }
+
+    function gainAt(s) {
+      return s < uEnd ? 1.6 : 1;
+    }
+
+    function pullStart(y, t) {
+      pull = { y0: y, last: y, moved: false, samples: [{ t, y }] };
+      clearTimeout(wheelT);
+    }
+
+    function pullMove(y, t, ev) {
+      if (!pull) return;
+      if (!pull.moved) {
+        if (Math.abs(y - pull.y0) < 6) return;
+        pull.moved = true;
+        pull.last = pull.y0;
+        suppress = true;
+      }
+      if (ev && ev.cancelable) ev.preventDefault();
+      const dpx = pull.last - y;
+      pull.last = y;
+      target = clamp(target + (dpx * gainAt(target)) / scrollDist, 0, 1);
+      pull.samples.push({ t, y });
+      while (pull.samples.length > 2 && t - pull.samples[0].t > 100) {
+        pull.samples.shift();
+      }
+      kick();
+    }
+
+    function pullEnd(cancel) {
+      const p = pull;
+      pull = null;
+      clearTimeout(suppressT);
+      suppressT = window.setTimeout(() => {
+        suppress = false;
+      }, 350);
+      if (!p || !p.moved) return;
+      const a = p.samples[0];
+      const b = p.samples[p.samples.length - 1];
+      const dt = Math.max(1, b.t - a.t);
+      let v = cancel ? 0 : (a.y - b.y) / dt;
+      if (Math.abs(v) < 0.05) v = 0;
+      const coast = (v * gainAt(target) * 260) / scrollDist;
+      snapTo(target + coast);
+    }
+
+    const onTouchStart = (e) => {
+      if (!mobile || e.touches.length !== 1) return;
+      pullStart(e.touches[0].clientY, e.timeStamp);
+    };
+
+    const onTouchMove = (e) => {
+      if (!mobile || !pull) return;
+      pullMove(e.touches[0].clientY, e.timeStamp, e);
+    };
+
+    const onTouchEnd = () => {
+      if (mobile) pullEnd(false);
+    };
+
+    const onTouchCancel = () => {
+      if (mobile) pullEnd(true);
+    };
+
     const onScroll = () => {
+      if (mobile) return;
       target = clamp(viewport.scrollLeft / scrollDist, 0, 1);
       kick();
     };
@@ -144,7 +304,16 @@ export default function Home() {
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       e.preventDefault();
       const mult = e.deltaMode === 1 ? 16 : 1;
-      viewport.scrollLeft += e.deltaY * mult;
+      if (mobile) {
+        target = clamp(target + (e.deltaY * mult) / scrollDist, 0, 1);
+        kick();
+        clearTimeout(wheelT);
+        wheelT = window.setTimeout(() => {
+          snapTo(target);
+        }, 140);
+      } else {
+        viewport.scrollLeft += e.deltaY * mult;
+      }
     };
 
     let drag = null;
@@ -153,12 +322,27 @@ export default function Home() {
     const onPointerDown = (e) => {
       if (e.pointerType !== "mouse" || e.button !== 0) return;
       if (e.target.closest("button, a")) return;
+      if (mobile) {
+        pullStart(e.clientY, e.timeStamp);
+        drag = { id: e.pointerId, pull: true };
+        return;
+      }
       drag = { x: e.clientX, left: viewport.scrollLeft, id: e.pointerId };
       moved = false;
     };
 
     const onPointerMove = (e) => {
-      if (!drag) return;
+      if (!drag || e.pointerType !== "mouse") return;
+      if (drag.pull) {
+        if (pull && !pull.moved && Math.abs(e.clientY - pull.y0) >= 6) {
+          viewport.classList.add("dragging");
+          try {
+            viewport.setPointerCapture(drag.id);
+          } catch {}
+        }
+        pullMove(e.clientY, e.timeStamp, e);
+        return;
+      }
       const dx = e.clientX - drag.x;
       if (!moved && Math.abs(dx) > 4) {
         moved = true;
@@ -170,13 +354,14 @@ export default function Home() {
       if (moved) viewport.scrollLeft = drag.left - dx * 1.35;
     };
 
-    const endDrag = () => {
+    const endMouseDrag = () => {
+      if (drag && drag.pull) pullEnd(false);
       drag = null;
       viewport.classList.remove("dragging");
     };
 
     const onClick = (e) => {
-      if (moved) {
+      if (moved || suppress) {
         e.preventDefault();
         e.stopPropagation();
         moved = false;
@@ -184,33 +369,51 @@ export default function Home() {
     };
 
     const onKeyDown = (e) => {
-      const step = vw * 0.3;
       let handled = true;
-      if (e.key === "ArrowRight" || e.key === "PageDown") {
-        viewport.scrollBy({ left: step, behavior: reduce ? "auto" : "smooth" });
-      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
-        viewport.scrollBy({ left: -step, behavior: reduce ? "auto" : "smooth" });
-      } else if (e.key === "Home") {
-        viewport.scrollTo({ left: 0, behavior: reduce ? "auto" : "smooth" });
-      } else if (e.key === "End") {
-        viewport.scrollTo({ left: scrollDist, behavior: reduce ? "auto" : "smooth" });
+      const k = e.key;
+      if (mobile) {
+        if (k === "ArrowDown" || k === "ArrowRight" || k === "PageDown") stepStop(1);
+        else if (k === "ArrowUp" || k === "ArrowLeft" || k === "PageUp") stepStop(-1);
+        else if (k === "Home") {
+          target = 0;
+          kick();
+        } else if (k === "End") {
+          target = 1;
+          kick();
+        } else handled = false;
       } else {
-        handled = false;
+        const step = vw * 0.3;
+        const beh = reduce ? "auto" : "smooth";
+        if (k === "ArrowRight" || k === "PageDown") viewport.scrollBy({ left: step, behavior: beh });
+        else if (k === "ArrowLeft" || k === "PageUp") viewport.scrollBy({ left: -step, behavior: beh });
+        else if (k === "Home") viewport.scrollTo({ left: 0, behavior: beh });
+        else if (k === "End") viewport.scrollTo({ left: scrollDist, behavior: beh });
+        else handled = false;
       }
       if (handled && !(e.target.closest && e.target.closest("button"))) {
         e.preventDefault();
       }
     };
 
+    viewport.addEventListener("touchstart", onTouchStart, { passive: true });
+    viewport.addEventListener("touchmove", onTouchMove, { passive: false });
+    viewport.addEventListener("touchend", onTouchEnd);
+    viewport.addEventListener("touchcancel", onTouchCancel);
     viewport.addEventListener("scroll", onScroll, { passive: true });
     viewport.addEventListener("wheel", onWheel, { passive: false });
     viewport.addEventListener("pointerdown", onPointerDown);
     viewport.addEventListener("pointermove", onPointerMove);
-    viewport.addEventListener("pointerup", endDrag);
-    viewport.addEventListener("pointercancel", endDrag);
+    viewport.addEventListener("pointerup", endMouseDrag);
+    viewport.addEventListener("pointercancel", endMouseDrag);
     viewport.addEventListener("click", onClick, true);
     viewport.addEventListener("keydown", onKeyDown);
+
     window.addEventListener("resize", measure);
+    if (mq.addEventListener) {
+      mq.addEventListener("change", measure);
+    } else if (mq.addListener) {
+      mq.addListener(measure);
+    }
 
     measure();
     try {
@@ -219,15 +422,26 @@ export default function Home() {
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      clearTimeout(wheelT);
+      clearTimeout(suppressT);
+      viewport.removeEventListener("touchstart", onTouchStart);
+      viewport.removeEventListener("touchmove", onTouchMove);
+      viewport.removeEventListener("touchend", onTouchEnd);
+      viewport.removeEventListener("touchcancel", onTouchCancel);
       viewport.removeEventListener("scroll", onScroll);
       viewport.removeEventListener("wheel", onWheel);
       viewport.removeEventListener("pointerdown", onPointerDown);
       viewport.removeEventListener("pointermove", onPointerMove);
-      viewport.removeEventListener("pointerup", endDrag);
-      viewport.removeEventListener("pointercancel", endDrag);
+      viewport.removeEventListener("pointerup", endMouseDrag);
+      viewport.removeEventListener("pointercancel", endMouseDrag);
       viewport.removeEventListener("click", onClick, true);
       viewport.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", measure);
+      if (mq.removeEventListener) {
+        mq.removeEventListener("change", measure);
+      } else if (mq.removeListener) {
+        mq.removeListener(measure);
+      }
     };
   }, []);
 
@@ -238,7 +452,7 @@ export default function Home() {
         id="viewport"
         ref={viewportRef}
         tabIndex={0}
-        aria-label="Accordion zine. Scroll, drag, or use the arrow keys to unfold it."
+        aria-label="Accordion zine. Scroll, drag, swipe, or use the arrow keys to unfold it."
       >
         <div className="track" id="track" ref={trackRef}>
           <div className="stage" id="stage" ref={stageRef}>
@@ -253,7 +467,10 @@ export default function Home() {
                       An independent design studio. Eight panels, four projects, one long fold.
                     </p>
                     <span className="dot" />
-                    <span className="hint">Scroll, drag or press → to unfold</span>
+                    <span className="hint">
+                      <span className="d">Scroll, drag or press → to unfold</span>
+                      <span className="m">Swipe up to unfold</span>
+                    </span>
                   </div>
                   <div className="folio">
                     <span>Cover</span>
