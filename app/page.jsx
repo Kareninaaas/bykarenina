@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useScroll, useSpring } from "framer-motion";
+import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 
 // Phase boundaries along the 600vh scroll progress (0 to 1)
@@ -17,6 +18,7 @@ function ease(t) {
 }
 
 export default function Home() {
+  const router = useRouter();
   const containerRef = useRef(null);
   const stageRef = useRef(null);
   const sceneRef = useRef(null);
@@ -29,6 +31,7 @@ export default function Home() {
   const cardsRef = useRef([]);
 
   const [copyNote, setCopyNote] = useState("");
+  const activeIdxRef = useRef(0);
 
   // Scroll progress through 600vh track
   const { scrollYProgress } = useScroll({
@@ -77,10 +80,15 @@ export default function Home() {
       pw = Math.min(vw * 0.85, 440);
       ph = clamp(vh * 0.6, 340, 560);
     } else {
-      if (vw >= 1000) pw = clamp(vw * 0.22, 270, 330);
-      else if (vw >= 600) pw = 280;
-      else pw = clamp(vw * 0.72, 230, 300);
-      ph = clamp(vh * 0.74, 380, 560);
+      // Desktop: Substantially larger panel presence
+      if (vw >= 1440) {
+        pw = clamp(vw * 0.28, 380, 480);
+      } else if (vw >= 1100) {
+        pw = clamp(vw * 0.30, 340, 420);
+      } else {
+        pw = clamp(vw * 0.34, 320, 380);
+      }
+      ph = clamp(vh * 0.82, 540, 720);
     }
 
     if (sceneRef.current) {
@@ -121,10 +129,15 @@ export default function Home() {
       // Hinges 0..6 correspond to seams connecting panel 2, 3, 4, 5, 6, 7, 8
       const unfoldProgress = clamp(s / P_UNFOLD_END, 0, 1);
 
-      // Subtle isometric depth tilt during opening motion
-      if (!reduce && !isMobile) {
-        const tilt = Math.sin(unfoldProgress * Math.PI);
-        scene.style.transform = `rotateX(${(3.5 * tilt).toFixed(2)}deg) rotateY(${(-7 * tilt).toFixed(2)}deg)`;
+      // Dynamic 3D tilt during opening motion for tactile physical presence
+      if (!reduce) {
+        if (isMobile) {
+          const tilt = Math.sin(unfoldProgress * Math.PI);
+          scene.style.transform = `rotateX(${(5 * tilt).toFixed(2)}deg)`;
+        } else {
+          const tilt = Math.sin(unfoldProgress * Math.PI);
+          scene.style.transform = `rotateX(${(3.5 * tilt).toFixed(2)}deg) rotateY(${(-7 * tilt).toFixed(2)}deg)`;
+        }
       } else {
         scene.style.transform = "";
       }
@@ -155,7 +168,7 @@ export default function Home() {
         // Dynamic z-index and negative z-translation layer stack:
         // Panels 2..8 are stepped backwards in depth: z = -(h + 1) * foldFraction * 3px
         // When folded (foldFraction -> 1), panel 1 is at z=0, panel 2 at z=-3px, ... panel 8 at z=-21px.
-        const zLayerOffset = -((h + 1) * foldFraction * 3.0).toFixed(2);
+        const zLayerOffset = -((h + 1) * foldFraction * (isMobile ? 2.0 : 3.0)).toFixed(2);
 
         if (isMobile) {
           node.style.transform = `translate3d(0,0,${zLayerOffset}px) rotateX(${deg.toFixed(3)}deg)`;
@@ -169,14 +182,16 @@ export default function Home() {
       }
 
       // --- DYNAMIC STRICT INVERTED Z-INDEX, POINTER EVENTS, AND CULLING ---
-      // Panel 1 (Cover) must ALWAYS sit on top with the highest zIndex (100).
-      // Panels 2 through 8 get descending zIndex (100 - idx).
+      // Panel 1 (Cover) must ALWAYS sit on top with the highest zIndex (50 on mobile, 100 on desktop).
+      // Panels 2 through 8 get descending zIndex.
       // In addition, when folded or closing, hidden panels are culled with visibility & pointer-events: none.
+      const baseZ = isMobile ? 50 : 100;
+
       cards.forEach((card, idx) => {
         if (!card) return;
 
         if (idx === 0) {
-          card.style.zIndex = "100";
+          card.style.zIndex = `${baseZ}`;
           card.style.pointerEvents = "auto";
           card.style.visibility = "visible";
         } else {
@@ -186,10 +201,10 @@ export default function Home() {
           const endH = startH + durH;
           const foldFraction = s >= endH ? 0.0 : s > startH ? 1.0 - ease((s - startH) / durH) : 1.0;
 
-          // Strict descending z-index: Panel 1 = 100, Panel 2 = 98, ..., Panel 8 = 92
-          card.style.zIndex = `${100 - idx}`;
+          // Strict descending z-index
+          card.style.zIndex = `${baseZ - idx}`;
 
-          // If the panel is folded behind (foldFraction > 0.92 or scroll is at close threshold),
+          // If the panel is folded behind (foldFraction > 0.95 or scroll is at close threshold),
           // hide it from rendering and disable pointer events completely so it cannot flash over the cover.
           if (s <= 0.01 || foldFraction > 0.95) {
             card.style.pointerEvents = "none";
@@ -236,6 +251,7 @@ export default function Home() {
       // Active panel visual highlighting
       if (activeIdx !== lastActiveIdx) {
         lastActiveIdx = activeIdx;
+        activeIdxRef.current = activeIdx;
         cards.forEach((card, idx) => {
           if (!card) return;
           if (idx === activeIdx) {
@@ -259,8 +275,23 @@ export default function Home() {
     };
   }, [springProgress, getDimensions]);
 
-  // Click on any panel to spring-scroll directly to it
+  // Map panel index to its corresponding case study route
+  const caseStudyRoutes = {
+    1: "/case-study/quranic-gamification",
+    2: "/case-study/saltmarsh-press",
+    3: "/case-study/tidal-ledger",
+    4: "/case-study/fieldnotes-grotesk",
+  };
+
+  // Click on any panel:
+  // - If it's a case study panel (idx 1..4) and already in view/active, navigate directly to its detail page.
+  // - If it's not active or folded, smoothly scroll to bring it to center first.
   const handlePanelClick = (idx) => {
+    if (caseStudyRoutes[idx] && activeIdxRef.current === idx) {
+      router.push(caseStudyRoutes[idx]);
+      return;
+    }
+
     if (!containerRef.current) return;
     const targetP = idx === 0 ? 0 : P_UNFOLD_END + (idx / 7) * (1 - P_UNFOLD_END);
     const maxScroll = containerRef.current.scrollHeight - window.innerHeight;
@@ -282,7 +313,7 @@ export default function Home() {
         handlePanelClick(4);
         break;
       case "about":
-        handlePanelClick(6);
+        handlePanelClick(5);
         break;
       case "contact":
         handlePanelClick(7);
@@ -340,8 +371,8 @@ export default function Home() {
       {/* Minimalist Split Navigation Bar */}
       <Navbar onNavigate={handleNavAction} />
 
-      {/* 600vh scroll container providing travel for useScroll & useSpring */}
-      <div ref={containerRef} style={{ height: "600vh" }} className="relative">
+      {/* Calibrated scroll container with touch-action: pan-y and responsive height */}
+      <div ref={containerRef} className="scroll-track">
         <main
           className="stage"
           ref={stageRef}
@@ -350,13 +381,13 @@ export default function Home() {
         >
           <div className="scene" ref={sceneRef}>
             <div className="zine" ref={zineRef}>
-              
+
               {/* ========================================================
                   Chained Parent-Child 3D Nesting Architecture:
                   Panel 1 wraps Panel 2, which wraps Panel 3, ... down to 8.
                   This guarantees physical spine hinge connectivity!
                   ======================================================== */}
-              
+
               {/* --- PANEL 1: COVER --- */}
               <div className="panel-root">
                 <article
@@ -366,15 +397,22 @@ export default function Home() {
                   onClick={() => handlePanelClick(0)}
                 >
                   <div className="inner">
-                    <span className="eyebrow">Selected work · Vol. 04</span>
-                    <h1>Hol&shy;lin</h1>
+                    <span className="eyebrow">Hello, i'm</span>
+                    <h1>Karenina</h1>
                     <p className="sub">
-                      An independent design studio. Eight panels, four projects, one long fold.
+                      Product Designer, Graphic Designer, and Illustrator who loves making things that are fun to use.
                     </p>
-                    <span className="dot" />
+                    <div className="cover-image-wrap">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/cover-portrait.png"
+                        alt="Portrait painting of Karenina"
+                        className="cover-image"
+                      />
+                    </div>
                     <span className="hint">
-                      <span className="d">Scroll down to unfold →</span>
-                      <span className="m">Scroll down to unfold</span>
+                      <span className="d">Scroll to unfold →</span>
+                      <span className="m">Scroll to unfold</span>
                     </span>
                   </div>
                   <div className="folio">
@@ -391,13 +429,13 @@ export default function Home() {
                   <article
                     className="panel-card tint"
                     ref={(el) => (cardsRef.current[1] = el)}
-                    aria-label="Case 01, Kade Transit"
+                    aria-label="Case 01, Quranic Gamification"
                     onClick={() => handlePanelClick(1)}
                   >
                     <div className="inner">
-                      <span className="eyebrow">Case 01 · Product</span>
-                      <h2>Kade Transit</h2>
-                      <p className="muted">A rail trip planner drawn as one readable line.</p>
+                      <span className="eyebrow">Work 01</span>
+                      <h2>Quranic Gamification</h2>
+                      <p className="muted">Another way to improve user retention and feature discoverability.</p>
                       <div className="mock">
                         <svg
                           viewBox="0 0 200 230"
@@ -604,86 +642,92 @@ export default function Home() {
                           </div>
                         </article>
 
-                        {/* --- HINGE 5 -> PANEL 6: PROCESS --- */}
+                        {/* --- HINGE 5 -> PANEL 6: ABOUT --- */}
                         <div
                           className="panel-node"
                           ref={(el) => (hingeNodesRef.current[4] = el)}
                         >
                           <article
-                            className="panel-card tint"
+                            className="panel-card"
                             ref={(el) => (cardsRef.current[5] = el)}
-                            aria-label="Process"
+                            aria-label="About"
                             onClick={() => handlePanelClick(5)}
                           >
                             <div className="inner">
-                              <span className="eyebrow">How we work</span>
-                              <h2>Four steps, no surprises.</h2>
-                              <ol className="steps">
-                                <li>
-                                  <div>
-                                    <b>Discovery</b>
-                                    <small>Interviews, audits, a written brief.</small>
-                                  </div>
-                                  <em>1 wk</em>
-                                </li>
-                                <li>
-                                  <div>
-                                    <b>Direction</b>
-                                    <small>Three routes, one recommendation.</small>
-                                  </div>
-                                  <em>2 wks</em>
-                                </li>
-                                <li>
-                                  <div>
-                                    <b>Build</b>
-                                    <small>Weekly working demos.</small>
-                                  </div>
-                                  <em>4–8 wks</em>
-                                </li>
-                                <li>
-                                  <div>
-                                    <b>Handover</b>
-                                    <small>Files, docs, and a call.</small>
-                                  </div>
-                                  <em>1 wk</em>
-                                </li>
-                              </ol>
+                              <span className="eyebrow">About</span>
+                              <h2>“What if we tried something different?”</h2>
+                              <p className="lede">
+                                It’s the question I’ve kept asking myself throughout five years of designing.
+                              </p>
+                              <hr className="rule" />
+                              <dl className="facts">
+                                <dt>Brands</dt>
+                                <dd>20+</dd>
+                                <dt>Projects</dt>
+                                <dd>50+</dd>
+                                <dt>Review</dt>
+                                <dd>5.0</dd>
+                              </dl>
                             </div>
                             <div className="folio">
-                              <span>Process</span>
+                              <span>Studio</span>
                               <span>06 / 08</span>
                             </div>
                           </article>
 
-                          {/* --- HINGE 6 -> PANEL 7: ABOUT --- */}
+                          {/* --- HINGE 6 -> PANEL 7: EXPERIENCE --- */}
                           <div
                             className="panel-node"
                             ref={(el) => (hingeNodesRef.current[5] = el)}
                           >
                             <article
-                              className="panel-card"
+                              className="panel-card tint"
                               ref={(el) => (cardsRef.current[6] = el)}
-                              aria-label="About the studio"
+                              aria-label="Work Experience"
                               onClick={() => handlePanelClick(6)}
                             >
                               <div className="inner">
-                                <span className="eyebrow">About</span>
-                                <h2>Small team, long projects.</h2>
-                                <p className="lede">
-                                  Three designers and one developer in a converted print shop in Rotterdam.
-                                </p>
-                                <hr className="rule" />
-                                <dl className="facts">
-                                  <dt>Founded</dt>
-                                  <dd>2019</dd>
-                                  <dt>Team</dt>
-                                  <dd>3 + 1</dd>
-                                  <dt>Projects shipped</dt>
-                                  <dd>38</dd>
-                                </dl>
+                                <span className="eyebrow">Experiences</span>
+                                <ol className="exp-list">
+                                  <li className="exp-item">
+                                    <div className="exp-role">
+                                      <b>UX Designer</b>
+                                      <small>BusyPeople LLC · WA, Seattle</small>
+                                    </div>
+                                    <em className="exp-date">2024 – Now</em>
+                                  </li>
+                                  <li className="exp-item">
+                                    <div className="exp-role">
+                                      <b>Technical Writer</b>
+                                      <small>Perum Peruri · Jakarta</small>
+                                    </div>
+                                    <em className="exp-date">2025 – 2026</em>
+                                  </li>
+                                  <li className="exp-item">
+                                    <div className="exp-role">
+                                      <b>UI/UX Designer</b>
+                                      <small>Telkom Indonesia · Jakarta</small>
+                                    </div>
+                                    <em className="exp-date">2022 – 2023</em>
+                                  </li>
+                                  <li className="exp-item">
+                                    <div className="exp-role">
+                                      <b>UI/UX Designer</b>
+                                      <small>Narasi TV · Jakarta</small>
+                                    </div>
+                                    <em className="exp-date">2021</em>
+                                  </li>
+                                  <li className="exp-item">
+                                    <div className="exp-role">
+                                      <b>UI/UX Designer</b>
+                                      <small>Weekend Inc · Jakarta</small>
+                                    </div>
+                                    <em className="exp-date">2021</em>
+                                  </li>
+                                </ol>
                               </div>
                               <div className="folio">
-                                <span>Studio</span>
+                                <span>Experience</span>
                                 <span>07 / 08</span>
                               </div>
                             </article>
@@ -701,10 +745,10 @@ export default function Home() {
                               >
                                 <div className="inner">
                                   <span className="eyebrow">Contact</span>
-                                  <h2>Say hello.</h2>
+                                  <h2>Got a project in mind?</h2>
                                   <p className="lede">Tell us what you are making and when it has to exist.</p>
                                   <div className="mail" id="mail" ref={mailRef}>
-                                    hello@hollin.studio
+                                    kareninaaas@gmail.com
                                   </div>
                                   <button className="copy" id="copy" type="button" onClick={handleCopy}>
                                     Copy address
@@ -720,8 +764,35 @@ export default function Home() {
                                     {copyNote}
                                   </p>
                                 </div>
-                                <div className="folio">
-                                  <span>Back</span>
+                                <div className="folio folio--contact">
+                                  <div className="folio-socials">
+                                    <a
+                                      href="https://www.linkedin.com/in/kareninaaas"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      aria-label="LinkedIn"
+                                      className="folio-social-link"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      {/* LinkedIn */}
+                                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true">
+                                        <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+                                      </svg>
+                                    </a>
+                                    <a
+                                      href="https://www.behance.net/kareninaaas"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      aria-label="Behance"
+                                      className="folio-social-link"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      {/* Behance */}
+                                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true">
+                                        <path d="M22 7h-7V5h7v2zm1.726 10c-.442 1.297-2.029 3-5.101 3-3.074 0-5.564-1.729-5.564-5.675 0-3.91 2.325-5.92 5.466-5.92 3.082 0 4.964 1.782 5.375 4.426.078.506.109 1.188.095 2.14H15.97c.13 1.2.836 1.9 2.111 1.9.736 0 1.332-.461.64-.857h3.644zm-9.76-7.34c-.427 1.13-.428 2.346-.428 2.346H19.4s-.06-1.171-.524-2.346c-.35-.883-1.011-1.443-1.99-1.443-.979 0-1.68.56-1.92 1.443zM0 5h8.5C11.308 5 13 6.5 13 9c0 2-1.315 3.088-2.5 3.5C12 12.9 13 14.236 13 16c0 2.748-2.252 5-6 5H0V5zm3.5 6.5h4.5c.828 0 1.5-.672 1.5-1.5S8.828 9 8 9H3.5v2.5zm0 6h5c.828 0 1.5-.672 1.5-1.5S9.328 14.5 8.5 14.5H3.5V17.5z"/>
+                                      </svg>
+                                    </a>
+                                  </div>
                                   <span>08 / 08</span>
                                 </div>
                               </article>
