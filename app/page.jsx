@@ -85,10 +85,7 @@ export default function Home() {
     let target = 0;
     let cur = 0;
     let raf = 0;
-    let pull = null;
     let wheelT = 0;
-    let suppressT = 0;
-    let suppress = false;
     let lastAngle = "";
     let lastActiveIdx = -1;
 
@@ -121,7 +118,6 @@ export default function Home() {
         scene.style.transform = `translateZ(${(-0.5 * PH * Math.sin(th)).toFixed(1)}px)`;
         zine.style.transform = `translate3d(0,${pos}px,0)`;
 
-        // Mobile active index
         let best = 0;
         let bd = Infinity;
         for (let i = 0; i < N; i++) {
@@ -135,13 +131,12 @@ export default function Home() {
         }
         activeIdx = best;
       } else {
-        // Desktop layout: places each highlighted section right in the middle of the screen
+        // Desktop layout: centers active highlighted section
         const startPos = (vw - N * PW * Math.cos(TH0)) / 2;
         const panRange = (N - 1) * PW;
         const pProgress = clamp((s - uEnd) / (1 - uEnd), 0, 1);
         const flatPos = (vw - PW) / 2 - pProgress * panRange;
 
-        // Smooth transition from centered folded stack to centered active panel
         const rawPos = s < uEnd ? (1 - u) * startPos + u * ((vw - PW) / 2) : flatPos;
         pos = rawPos.toFixed(2);
 
@@ -150,7 +145,6 @@ export default function Home() {
           : `rotateX(${(4 * fold).toFixed(2)}deg) rotateY(${(-9 * fold).toFixed(2)}deg)`;
         zine.style.transform = `translate3d(${pos}px,0,0)`;
 
-        // Determine active section index centered in the middle of the screen
         if (s < uEnd * 0.4) {
           activeIdx = 0;
         } else {
@@ -158,7 +152,7 @@ export default function Home() {
         }
       }
 
-      // Panel hinges & 3D transformations
+      // Panel 3D transformations
       for (let k = 0; k < N; k++) {
         const odd = k % 2 === 0;
         const shift = ((odd ? k : k + 1) * S * (c - 1)).toFixed(2);
@@ -169,7 +163,7 @@ export default function Home() {
         }
       }
 
-      // Highlight the active panel centered on screen
+      // Highlight active panel in center
       if (activeIdx !== lastActiveIdx) {
         lastActiveIdx = activeIdx;
         panels.forEach((p, idx) => {
@@ -200,7 +194,7 @@ export default function Home() {
         raf = 0;
         return;
       }
-      cur += d * (pull ? 0.4 : 0.14);
+      cur += d * 0.14;
       render();
       raf = requestAnimationFrame(tick);
     }
@@ -249,8 +243,7 @@ export default function Home() {
         stage.style.perspective = `${clamp(vw * 1.6, 1400, 2200)}px`;
         viewport.scrollLeft = keep * scrollDist;
 
-        // Desktop stops: exact snap positions that center each highlighted section
-        stops = [0]; // 0: folded state in center
+        stops = [0];
         for (let i = 0; i < N; i++) {
           const sI = uEnd + (1 - uEnd) * (i / (N - 1));
           stops.push(sI);
@@ -324,69 +317,7 @@ export default function Home() {
       }
     }
 
-    function gainAt(s) {
-      return s < uEnd ? 1.6 : 1;
-    }
-
-    function pullStart(y, t) {
-      pull = { y0: y, last: y, moved: false, samples: [{ t, y }] };
-      clearTimeout(wheelT);
-    }
-
-    function pullMove(y, t, ev) {
-      if (!pull) return;
-      if (!pull.moved) {
-        if (Math.abs(y - pull.y0) < 6) return;
-        pull.moved = true;
-        pull.last = pull.y0;
-        suppress = true;
-      }
-      if (ev && ev.cancelable) ev.preventDefault();
-      const dpx = pull.last - y;
-      pull.last = y;
-      target = clamp(target + (dpx * gainAt(target)) / scrollDist, 0, 1);
-      pull.samples.push({ t, y });
-      while (pull.samples.length > 2 && t - pull.samples[0].t > 100) {
-        pull.samples.shift();
-      }
-      kick();
-    }
-
-    function pullEnd(cancel) {
-      const p = pull;
-      pull = null;
-      clearTimeout(suppressT);
-      suppressT = window.setTimeout(() => {
-        suppress = false;
-      }, 350);
-      if (!p || !p.moved) return;
-      const a = p.samples[0];
-      const b = p.samples[p.samples.length - 1];
-      const dt = Math.max(1, b.t - a.t);
-      let v = cancel ? 0 : (a.y - b.y) / dt;
-      if (Math.abs(v) < 0.05) v = 0;
-      const coast = (v * gainAt(target) * 260) / scrollDist;
-      snapTo(target + coast);
-    }
-
-    const onTouchStart = (e) => {
-      if (!mobile || e.touches.length !== 1) return;
-      pullStart(e.touches[0].clientY, e.timeStamp);
-    };
-
-    const onTouchMove = (e) => {
-      if (!mobile || !pull) return;
-      pullMove(e.touches[0].clientY, e.timeStamp, e);
-    };
-
-    const onTouchEnd = () => {
-      if (mobile) pullEnd(false);
-    };
-
-    const onTouchCancel = () => {
-      if (mobile) pullEnd(true);
-    };
-
+    // Scroll listeners
     const onScroll = () => {
       if (mobile) return;
       target = clamp(viewport.scrollLeft / scrollDist, 0, 1);
@@ -413,62 +344,30 @@ export default function Home() {
       }
     };
 
-    let drag = null;
-    let moved = false;
+    // Mobile touch scroll listeners
+    let touchY0 = 0;
+    const onTouchStart = (e) => {
+      if (!mobile || e.touches.length !== 1) return;
+      touchY0 = e.touches[0].clientY;
+      clearTimeout(wheelT);
+    };
 
-    const onPointerDown = (e) => {
-      if (e.pointerType !== "mouse" || e.button !== 0) return;
-      if (e.target.closest("button, a")) return;
+    const onTouchMove = (e) => {
+      if (!mobile || e.touches.length !== 1) return;
+      const y = e.touches[0].clientY;
+      const dy = touchY0 - y;
+      touchY0 = y;
+      target = clamp(target + (dy * 1.5) / scrollDist, 0, 1);
+      kick();
+    };
+
+    const onTouchEnd = () => {
       if (mobile) {
-        pullStart(e.clientY, e.timeStamp);
-        drag = { id: e.pointerId, pull: true };
-        return;
-      }
-      drag = { x: e.clientX, left: viewport.scrollLeft, id: e.pointerId };
-      moved = false;
-    };
-
-    const onPointerMove = (e) => {
-      if (!drag || e.pointerType !== "mouse") return;
-      if (drag.pull) {
-        if (pull && !pull.moved && Math.abs(e.clientY - pull.y0) >= 6) {
-          viewport.classList.add("dragging");
-          try {
-            viewport.setPointerCapture(drag.id);
-          } catch {}
-        }
-        pullMove(e.clientY, e.timeStamp, e);
-        return;
-      }
-      const dx = e.clientX - drag.x;
-      if (!moved && Math.abs(dx) > 4) {
-        moved = true;
-        viewport.classList.add("dragging");
-        try {
-          viewport.setPointerCapture(drag.id);
-        } catch {}
-      }
-      if (moved) viewport.scrollLeft = drag.left - dx * 1.35;
-    };
-
-    const endMouseDrag = () => {
-      if (drag && drag.pull) pullEnd(false);
-      drag = null;
-      viewport.classList.remove("dragging");
-      if (moved && !mobile) {
         snapTo(target);
       }
     };
 
     const onClick = (e) => {
-      if (moved || suppress) {
-        e.preventDefault();
-        e.stopPropagation();
-        moved = false;
-        return;
-      }
-
-      // Check if user clicked on a panel directly to center it in the middle of the screen
       const panelEl = e.target.closest(".panel");
       if (panelEl && !e.target.closest("button, a")) {
         const idx = panels.indexOf(panelEl);
@@ -505,17 +404,12 @@ export default function Home() {
       }
     };
 
-    viewport.addEventListener("touchstart", onTouchStart, { passive: true });
-    viewport.addEventListener("touchmove", onTouchMove, { passive: false });
-    viewport.addEventListener("touchend", onTouchEnd);
-    viewport.addEventListener("touchcancel", onTouchCancel);
     viewport.addEventListener("scroll", onScroll, { passive: true });
     viewport.addEventListener("wheel", onWheel, { passive: false });
-    viewport.addEventListener("pointerdown", onPointerDown);
-    viewport.addEventListener("pointermove", onPointerMove);
-    viewport.addEventListener("pointerup", endMouseDrag);
-    viewport.addEventListener("pointercancel", endMouseDrag);
-    viewport.addEventListener("click", onClick, true);
+    viewport.addEventListener("touchstart", onTouchStart, { passive: true });
+    viewport.addEventListener("touchmove", onTouchMove, { passive: true });
+    viewport.addEventListener("touchend", onTouchEnd);
+    viewport.addEventListener("click", onClick);
     viewport.addEventListener("keydown", onKeyDown);
 
     window.addEventListener("resize", measure);
@@ -533,18 +427,12 @@ export default function Home() {
     return () => {
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(wheelT);
-      clearTimeout(suppressT);
+      viewport.removeEventListener("scroll", onScroll);
+      viewport.removeEventListener("wheel", onWheel);
       viewport.removeEventListener("touchstart", onTouchStart);
       viewport.removeEventListener("touchmove", onTouchMove);
       viewport.removeEventListener("touchend", onTouchEnd);
-      viewport.removeEventListener("touchcancel", onTouchCancel);
-      viewport.removeEventListener("scroll", onScroll);
-      viewport.removeEventListener("wheel", onWheel);
-      viewport.removeEventListener("pointerdown", onPointerDown);
-      viewport.removeEventListener("pointermove", onPointerMove);
-      viewport.removeEventListener("pointerup", endMouseDrag);
-      viewport.removeEventListener("pointercancel", endMouseDrag);
-      viewport.removeEventListener("click", onClick, true);
+      viewport.removeEventListener("click", onClick);
       viewport.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", measure);
       if (mq.removeEventListener) {
@@ -562,7 +450,7 @@ export default function Home() {
         id="viewport"
         ref={viewportRef}
         tabIndex={0}
-        aria-label="Accordion zine. Scroll, drag, swipe, or use the arrow keys to unfold it."
+        aria-label="Accordion zine. Scroll or use arrow keys to unfold it."
       >
         <div className="track" id="track" ref={trackRef}>
           <div className="stage" id="stage" ref={stageRef}>
@@ -578,8 +466,8 @@ export default function Home() {
                     </p>
                     <span className="dot" />
                     <span className="hint">
-                      <span className="d">Scroll, drag or press → to unfold</span>
-                      <span className="m">Swipe up to unfold</span>
+                      <span className="d">Scroll or press → to unfold</span>
+                      <span className="m">Scroll down to unfold</span>
                     </span>
                   </div>
                   <div className="folio">

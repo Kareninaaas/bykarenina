@@ -74,11 +74,10 @@ body {
   overflow-y: hidden;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
-  cursor: grab;
+  cursor: default;
   outline: none;
 }
 .viewport::-webkit-scrollbar { display: none; }
-.viewport.dragging { cursor: grabbing; user-select: none; }
 .track { height: 100%; }
 
 .stage {
