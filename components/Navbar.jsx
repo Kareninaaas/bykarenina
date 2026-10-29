@@ -19,12 +19,12 @@ export default function Navbar({ onNavigate }) {
   // Lock body scroll when mobile menu is open
   useEffect(() => {
     if (isOpen) {
-      document.body.style.overflow = "hidden";
+      document.body.classList.add("no-scroll");
     } else {
-      document.body.style.overflow = "";
+      document.body.classList.remove("no-scroll");
     }
     return () => {
-      document.body.style.overflow = "";
+      document.body.classList.remove("no-scroll");
     };
   }, [isOpen]);
 
@@ -41,7 +41,7 @@ export default function Navbar({ onNavigate }) {
         {/* Left: Brand / Logo */}
         <a
           href="#cover"
-          className="nav-brand"
+          className="brand-logo"
           onClick={(e) => {
             e.preventDefault();
             handleLinkClick("cover");
@@ -50,9 +50,8 @@ export default function Navbar({ onNavigate }) {
           Felix Weiss
         </a>
 
-        {/* Desktop Split-Layout (> 768px) */}
+        {/* Desktop View (> 768px): Split Layout */}
         <div className="nav-desktop-split">
-          {/* Center-Left: Grouped Navigation Links */}
           <nav aria-label="Main Navigation">
             <ul className="nav-links-center">
               <li>
@@ -85,7 +84,6 @@ export default function Navbar({ onNavigate }) {
             </ul>
           </nav>
 
-          {/* Right: Pushed Action Link */}
           <div className="nav-action-right">
             <button
               type="button"
@@ -97,27 +95,23 @@ export default function Navbar({ onNavigate }) {
           </div>
         </div>
 
-        {/* Mobile View (<= 768px): Minimalist Hamburger Toggle */}
+        {/* Mobile View (<= 768px): Minimalist [+] / [×] Toggle */}
         <button
           type="button"
-          className="nav-mobile-toggle"
+          className="menu-toggle"
           aria-label={isOpen ? "Close menu" : "Open menu"}
           aria-expanded={isOpen}
           aria-controls="mobile-nav-drawer"
           onClick={() => setIsOpen(!isOpen)}
         >
-          <span className="hamburger-icon" aria-hidden="true">
-            <span className="hamburger-line" />
-            <span className="hamburger-line" />
-            <span className="hamburger-line" />
-          </span>
+          <span className="toggle-text">{isOpen ? "[×]" : "[+]"}</span>
         </button>
       </header>
 
-      {/* Mobile Drawer Overlay */}
+      {/* Full-Screen Mobile Overlay Menu */}
       <div
         id="mobile-nav-drawer"
-        className={`mobile-drawer ${isOpen ? "open" : ""}`}
+        className={`menu-overlay ${isOpen ? "is-open" : ""}`}
         aria-hidden={!isOpen}
       >
         <nav aria-label="Mobile Navigation">
@@ -160,6 +154,9 @@ export default function Navbar({ onNavigate }) {
             </li>
           </ul>
         </nav>
+        <div className="mobile-menu-footer">
+          <span>© 2026 Felix Weiss</span>
+        </div>
       </div>
     </>
   );
