@@ -1,0 +1,21 @@
+{
+  "name": "website-landing",
+  "version": "1.0.0",
+  "description": "",
+  "keywords": [],
+  "homepage": "https://github.com/Kareninaaas/studiokarenina#readme",
+  "bugs": {
+    "url": "https://github.com/Kareninaaas/studiokarenina/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kareninaaas/studiokarenina.git"
+  },
+  "license": "ISC",
+  "author": "karen",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
