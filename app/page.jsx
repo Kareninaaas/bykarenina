@@ -424,85 +424,28 @@ export default function Home() {
                   <article
                     className="panel-card tint"
                     ref={(el) => (cardsRef.current[1] = el)}
-                    aria-label="Case 01, Quranic Gamification"
+                    aria-label="Case 01, Quranic Speaker Mode"
                     onClick={() => handlePanelClick(1)}
                   >
                     <div className="inner">
-                      <h2>Quranic Gamification</h2>
-                      <p className="muted">Another way to improve user retention and feature discoverability.</p>
-                      <div className="mock">
-                        <svg
-                          viewBox="0 0 200 230"
-                          preserveAspectRatio="xMidYMid meet"
-                          role="img"
-                          aria-label="Phone screen showing a five-stop route from Zwolle to Arnhem"
-                        >
-                          <rect
-                            x="40"
-                            y="4"
-                            width="120"
-                            height="222"
-                            rx="16"
-                            className="s-paper"
-                            style={{ stroke: "var(--ink)", strokeWidth: 2 }}
-                          />
-                          <rect x="82" y="10" width="36" height="5" rx="2.5" className="s-ink" />
-                          <text x="54" y="36" className="svg-ts">
-                            NEXT DEPARTURE
-                          </text>
-                          <text
-                            x="54"
-                            y="52"
-                            className="svg-t"
-                            style={{ fontSize: 13, fontWeight: 600 }}
-                          >
-                            08:14
-                          </text>
-                          <path d="M66 74 V196" className="st-ink" style={{ strokeWidth: 3 }} />
-                          <path d="M66 74 V132" className="st-pink" style={{ strokeWidth: 3 }} />
-                          <circle cx="66" cy="74" r="6" className="s-pink" />
-                          <circle
-                            cx="66"
-                            cy="104"
-                            r="4"
-                            className="s-paper"
-                            style={{ stroke: "var(--ink)", strokeWidth: 2 }}
-                          />
-                          <circle
-                            cx="66"
-                            cy="134"
-                            r="4"
-                            className="s-paper"
-                            style={{ stroke: "var(--ink)", strokeWidth: 2 }}
-                          />
-                          <circle
-                            cx="66"
-                            cy="164"
-                            r="4"
-                            className="s-paper"
-                            style={{ stroke: "var(--ink)", strokeWidth: 2 }}
-                          />
-                          <circle cx="66" cy="196" r="6" className="s-ink" />
-                          <text x="82" y="77" className="svg-t">Zwolle</text>
-                          <text x="132" y="77" className="svg-ts">08:14</text>
-                          <text x="82" y="107" className="svg-t">Deventer</text>
-                          <text x="132" y="107" className="svg-ts">08:32</text>
-                          <text x="82" y="137" className="svg-t">Apeldoorn</text>
-                          <text x="132" y="137" className="svg-ts">08:47</text>
-                          <text x="82" y="167" className="svg-t">Dieren</text>
-                          <text x="132" y="167" className="svg-ts">09:03</text>
-                          <text x="82" y="199" className="svg-t">Arnhem</text>
-                          <text x="132" y="199" className="svg-ts">09:16</text>
-                        </svg>
+                      <h2>Quranic Speaker Mode</h2>
+                      <p className="muted">Designed to separate listeners from reciters, reducing mic disruptions and creating a smoother group recitation experience.</p>
+                      <div className="mock mock--image">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src="/saltmarsh-mockup.png"
+                          alt="Quranic Speaker Mode interface showing speaker and audience audio room"
+                          className="mock-image"
+                        />
                       </div>
                       <div className="tags">
-                        <span>Product</span>
-                        <span>iOS · Android</span>
-                        <span>2025</span>
+                        <span>Edtech</span>
+                        <span>IOS/Android</span>
+                        <span>2026</span>
                       </div>
                     </div>
                     <div className="folio">
-                      <span>Work 1: Edtech</span>
+                      <span>Work 1: Voice Chat</span>
                       <span>02 / 08</span>
                     </div>
                   </article>
@@ -515,33 +458,28 @@ export default function Home() {
                     <article
                       className="panel-card"
                       ref={(el) => (cardsRef.current[2] = el)}
-                      aria-label="Case 02, Saltmarsh Press"
+                      aria-label="Case 02, Quranic Gamification"
                       onClick={() => handlePanelClick(2)}
                     >
                       <div className="inner">
-                        <h2>Saltmarsh Press</h2>
-                        <p className="muted">A two-ink identity for coastal nature writing.</p>
-                        <div
-                          className="poster"
-                          role="img"
-                          aria-label="Poster with overlapping pink, blue and white circles"
-                        >
-                          <small>Spring list</small>
-                          <i className="c1" />
-                          <i className="c2" />
-                          <i className="c3" />
-                          <b>
-                            Salt<br />marsh
-                          </b>
+                        <h2>Quranic Gamification</h2>
+                        <p className="muted">Another way to improve user retention and feature discoverability.</p>
+                        <div className="mock mock--image">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src="/quranic-gamification-mockup.png"
+                            alt="Quranic Gamification mobile app interface showing October 2025 challenge and weekly quest"
+                            className="mock-image"
+                          />
                         </div>
                         <div className="tags">
-                          <span>Identity</span>
-                          <span>Print</span>
-                          <span>2024</span>
+                          <span>Edtech</span>
+                          <span>iOS · Android</span>
+                          <span>2025</span>
                         </div>
                       </div>
                       <div className="folio">
-                        <span>Work 2: Telecommunication</span>
+                        <span>Work 2: Gamification</span>
                         <span>03 / 08</span>
                       </div>
                     </article>
@@ -559,37 +497,20 @@ export default function Home() {
                       >
                         <div className="inner">
 
-                          <h2>Tidal Ledger</h2>
-                          <p className="muted">One cash number first, everything else a drill-down.</p>
-                          <div className="mock">
-                            <svg
-                              viewBox="0 0 240 150"
-                              preserveAspectRatio="xMidYMid meet"
-                              role="img"
-                              aria-label="Bar chart of quarterly net cash, rising from 42 to 120 thousand euros over eight quarters"
-                            >
-                              <line x1="4" y1="10" x2="236" y2="10" className="st-rule" strokeDasharray="2 3" />
-                              <line x1="4" y1="60" x2="236" y2="60" className="st-rule" strokeDasharray="2 3" />
-                              <line x1="4" y1="110" x2="236" y2="110" className="st-ink" style={{ strokeWidth: 1.2 }} />
-                              <text x="6" y="7" className="svg-ts">120k</text>
-                              <rect x="4" y="75" width="20" height="35" className="s-soft" />
-                              <rect x="33" y="61.7" width="20" height="48.3" className="s-soft" />
-                              <rect x="62" y="67.5" width="20" height="42.5" className="s-soft" />
-                              <rect x="91" y="49.2" width="20" height="60.8" className="s-soft" />
-                              <rect x="120" y="52.5" width="20" height="57.5" className="s-soft" />
-                              <rect x="149" y="36.7" width="20" height="73.3" className="s-blue" />
-                              <rect x="178" y="29.2" width="20" height="80.8" className="s-blue" />
-                              <rect x="207" y="10" width="20" height="100" className="s-pink" />
-                              <text x="4" y="124" className="svg-ts">Q1 ’24</text>
-                              <text x="120" y="124" className="svg-ts">Q1 ’25</text>
-                              <text x="196" y="124" className="svg-ts">Q4 ’25</text>
-                              <text x="4" y="144" className="svg-t">Net cash, € thousands</text>
-                            </svg>
+                          <h2>Todoima: Task Management</h2>
+                          <p className="muted">Identify personal productivity patterns and help users build focus and consistency through data-driven insights.</p>
+                          <div className="mock mock--image">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src="/todoima-mockup.png"
+                              alt="Todoima task management desktop dashboard interface on computer screen"
+                              className="mock-image"
+                            />
                           </div>
                           <div className="tags">
-                            <span>Data design</span>
+                            <span>Productivity</span>
                             <span>Web app</span>
-                            <span>2025</span>
+                            <span>2026</span>
                           </div>
                         </div>
                         <div className="folio">
@@ -611,26 +532,24 @@ export default function Home() {
                         >
                           <div className="inner">
 
-                            <h2>Fieldnotes Grotesk</h2>
-                            <p className="muted">A tight sans that holds up on wet newsprint.</p>
-                            <div
-                              className="specimen"
-                              role="img"
-                              aria-label="Specimen of the letters A and g with ascender, x-height and baseline guides"
-                            >
-                              <div className="glyph">Ag</div>
-                              <div className="ln" style={{ top: "14%" }}><span>Ascender</span></div>
-                              <div className="ln" style={{ top: "36%" }}><span>x-height</span></div>
-                              <div className="ln" style={{ top: "76%" }}><span>Baseline</span></div>
+                            <h2>SERINA AI</h2>
+                            <p className="muted">AI-powered self-service assistant that simplifies customer support and improves the digital service experience.</p>
+                            <div className="mock mock--image">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src="/serina-mockup.png"
+                                alt="SERINA AI mobile app interface showing the AI assistant dashboard for customer service"
+                                className="mock-image"
+                              />
                             </div>
                             <div className="tags">
-                              <span>Type</span>
-                              <span>4 weights</span>
+                              <span>Telecommunication</span>
+                              <span>IOS/Android</span>
                               <span>2023</span>
                             </div>
                           </div>
                           <div className="folio">
-                            <span>Work 4: Edtech</span>
+                            <span>Work 4: Customer Support</span>
                             <span>05 / 08</span>
                           </div>
                         </article>
@@ -759,7 +678,7 @@ export default function Home() {
                                 <div className="inner">
                                   <span className="eyebrow">Contact</span>
                                   <h2>Got a project in mind?</h2>
-                                  <p className="lede">Tell us what you are making and when it has to exist.</p>
+                                  <p className="lede">Let me know what you are making and when it has to exist.</p>
                                   <div className="mail" id="mail" ref={mailRef}>
                                     kareninaaas@gmail.com
                                   </div>
