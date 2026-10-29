@@ -34,9 +34,6 @@ export default function Home() {
   const stageRef = useRef(null);
   const sceneRef = useRef(null);
   const zineRef = useRef(null);
-  const barRef = useRef(null);
-  const angleRef = useRef(null);
-  const titleRef = useRef(null);
   const mailRef = useRef(null);
 
   const [copyNote, setCopyNote] = useState("");
@@ -106,11 +103,8 @@ export default function Home() {
     const stage = stageRef.current;
     const scene = sceneRef.current;
     const zine = zineRef.current;
-    const bar = barRef.current;
-    const angleEl = angleRef.current;
-    const titleEl = titleRef.current;
 
-    if (!stage || !scene || !zine || !bar || !angleEl) return;
+    if (!stage || !scene || !zine) return;
 
     const panels = Array.prototype.slice.call(zine.children);
     const N = panels.length;
@@ -118,7 +112,6 @@ export default function Home() {
 
     let dims = getDimensions();
     let lastActiveIdx = -1;
-    let lastAngle = "";
 
     const handleResize = () => {
       dims = getDimensions();
@@ -291,25 +284,6 @@ export default function Home() {
             p.classList.remove("active");
           }
         });
-        if (titleEl) {
-          titleEl.textContent = PANEL_TITLES[activeIdx] || "Leporello · Studio Hollin";
-        }
-      }
-
-      // HUD updates
-      bar.style.width = `${(s * 100).toFixed(1)}%`;
-      let aText = "";
-      if (s < 0.04) {
-        aText = "Folded zine";
-      } else if (currentTh < 0.02) {
-        aText = "Flat strip";
-      } else {
-        aText = `${Math.round((currentTh * 180) / Math.PI)}° fold`;
-      }
-
-      if (aText !== lastAngle) {
-        angleEl.textContent = aText;
-        lastAngle = aText;
       }
     }
 
@@ -813,18 +787,6 @@ export default function Home() {
             </div>
           </div>
         </main>
-      </div>
-
-      <div className="hud" aria-hidden="true">
-        <span className="title" ref={titleRef}>
-          01 / 08 · Cover
-        </span>
-        <div className="bar">
-          <i id="bar" ref={barRef} />
-        </div>
-        <span className="angle" id="angle" ref={angleRef}>
-          Folded zine
-        </span>
       </div>
     </>
   );
