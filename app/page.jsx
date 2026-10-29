@@ -649,23 +649,40 @@ export default function Home() {
                             onClick={() => handlePanelClick(5)}
                           >
                             <div className="inner">
-                              <span className="eyebrow">About</span>
                               <h2>“What if we tried something different?”</h2>
                               <p className="lede">
                                 It’s the question I’ve kept asking myself throughout five years of designing.
                               </p>
                               <hr className="rule" />
-                              <dl className="facts">
-                                <dt>Brands</dt>
-                                <dd>20+</dd>
-                                <dt>Projects</dt>
-                                <dd>50+</dd>
-                                <dt>Review</dt>
-                                <dd>5.0</dd>
-                              </dl>
+                              <div className="brands-marquee-wrap">
+                                <span className="brands-marquee-label">Clients & Brands</span>
+                                <div className="brands-marquee" aria-label="Brand partners carousel">
+                                  <div className="brands-track">
+                                    {[
+                                      "01.png", "02.png", "03.png", "04.png", "05.png",
+                                      "07.png", "08.png", "09.png", "11.png", "12.png",
+                                      "13.png", "14.png", "15.png", "16.png", "17.png"
+                                    ].concat([
+                                      "01.png", "02.png", "03.png", "04.png", "05.png",
+                                      "07.png", "08.png", "09.png", "11.png", "12.png",
+                                      "13.png", "14.png", "15.png", "16.png", "17.png"
+                                    ]).map((file, i) => (
+                                      <div key={i} className="brand-logo-item">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                          src={`/brands/${file}`}
+                                          alt={`Client brand ${file.replace('.png', '')}`}
+                                          className="brand-logo-img"
+                                          loading="lazy"
+                                        />
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
                             </div>
                             <div className="folio">
-                              <span>Studio</span>
+                              <span>About</span>
                               <span>06 / 08</span>
                             </div>
                           </article>
@@ -682,7 +699,7 @@ export default function Home() {
                               onClick={() => handlePanelClick(6)}
                             >
                               <div className="inner">
-                                <span className="eyebrow">Experiences</span>
+
                                 <ol className="exp-list">
                                   <li className="exp-item">
                                     <div className="exp-role">
