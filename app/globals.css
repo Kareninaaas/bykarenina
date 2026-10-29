@@ -390,15 +390,15 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
+  height: 60px;
 }
 
 .brand-logo-img {
-  height: 32px;
+  height: 48px;
   width: auto;
-  max-width: 90px;
+  max-width: 130px;
   object-fit: contain;
-  opacity: 0.9;
+  opacity: 0.92;
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
