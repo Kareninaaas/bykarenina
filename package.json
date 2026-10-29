@@ -3,19 +3,23 @@
   "version": "1.0.0",
   "description": "",
   "keywords": [],
-  "homepage": "https://github.com/Kareninaaas/studiokarenina#readme",
+  "homepage": "https://github.com/Kareninaaas/bykarenina#readme",
   "bugs": {
-    "url": "https://github.com/Kareninaaas/studiokarenina/issues"
+    "url": "https://github.com/Kareninaaas/bykarenina/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Kareninaaas/studiokarenina.git"
+    "url": "git+https://github.com/Kareninaaas/bykarenina.git"
   },
   "license": "ISC",
   "author": "karen",
-  "type": "commonjs",
-  "main": "index.js",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^8.3.5"
   }
 }
