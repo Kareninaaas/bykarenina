@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { caseStudies } from "@/data/caseStudies";
+import CaseStudyNav from "@/components/CaseStudyNav";
 
 export function generateStaticParams() {
   return Object.keys(caseStudies).map((slug) => ({ slug }));
@@ -16,13 +17,8 @@ export default async function CaseStudyPage({ params }) {
 
   return (
     <div className="case-study-page">
-      {/* Minimal Top Header */}
-      <header className="case-header">
-        <Link href="/" className="case-back-link">
-          [back]
-        </Link>
-        <span className="case-number-badge">Case {project.number}</span>
-      </header>
+      {/* Sticky Navigation Bar with TOC Hamburger Menu */}
+      <CaseStudyNav sections={project.sections} />
 
       {/* Hero Intro */}
       <main className="case-main">
@@ -45,11 +41,10 @@ export default async function CaseStudyPage({ params }) {
         {/* Section Cards */}
         <section className="case-sections-container">
           <div className="case-sections-list">
-            {project.sections.map((sec, idx) => (
-              <article key={sec.id} className="case-card">
+            {project.sections.map((sec) => (
+              <article key={sec.id} id={sec.id} className="case-card">
                 <div className="case-card-header">
                   <span className="case-indicator">{sec.indicator}</span>
-                  <span className="case-card-index">0{idx + 1}</span>
                 </div>
                 <h2 className="case-card-title">{sec.title}</h2>
                 <p className="case-card-body">{sec.body}</p>

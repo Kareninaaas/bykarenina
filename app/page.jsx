@@ -399,7 +399,7 @@ export default function Home() {
                   <div className="inner">
                     <h1>Karenina</h1>
                     <p className="sub">
-                      Product Designer, Graphic Designer, and Illustrator who loves making things that are fun to use.
+                      Jakarta-based product designer. My work focuses on gamification, strategic design, and behavior design.
                     </p>
                     <div className="cover-image-wrap">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -428,7 +428,6 @@ export default function Home() {
                     onClick={() => handlePanelClick(1)}
                   >
                     <div className="inner">
-                      <span className="eyebrow">Work 01</span>
                       <h2>Quranic Gamification</h2>
                       <p className="muted">Another way to improve user retention and feature discoverability.</p>
                       <div className="mock">
@@ -503,7 +502,7 @@ export default function Home() {
                       </div>
                     </div>
                     <div className="folio">
-                      <span>Transit</span>
+                      <span>Work 1: Edtech</span>
                       <span>02 / 08</span>
                     </div>
                   </article>
@@ -520,7 +519,6 @@ export default function Home() {
                       onClick={() => handlePanelClick(2)}
                     >
                       <div className="inner">
-                        <span className="eyebrow">Case 02 · Identity</span>
                         <h2>Saltmarsh Press</h2>
                         <p className="muted">A two-ink identity for coastal nature writing.</p>
                         <div
@@ -543,7 +541,7 @@ export default function Home() {
                         </div>
                       </div>
                       <div className="folio">
-                        <span>Identity</span>
+                        <span>Work 2: Telecommunication</span>
                         <span>03 / 08</span>
                       </div>
                     </article>
@@ -560,7 +558,7 @@ export default function Home() {
                         onClick={() => handlePanelClick(3)}
                       >
                         <div className="inner">
-                          <span className="eyebrow">Case 03 · Dashboard</span>
+
                           <h2>Tidal Ledger</h2>
                           <p className="muted">One cash number first, everything else a drill-down.</p>
                           <div className="mock">
@@ -595,7 +593,7 @@ export default function Home() {
                           </div>
                         </div>
                         <div className="folio">
-                          <span>Dashboard</span>
+                          <span>Work 3: Dashboard</span>
                           <span>04 / 08</span>
                         </div>
                       </article>
@@ -612,7 +610,7 @@ export default function Home() {
                           onClick={() => handlePanelClick(4)}
                         >
                           <div className="inner">
-                            <span className="eyebrow">Case 04 · Typeface</span>
+
                             <h2>Fieldnotes Grotesk</h2>
                             <p className="muted">A tight sans that holds up on wet newsprint.</p>
                             <div
@@ -632,7 +630,7 @@ export default function Home() {
                             </div>
                           </div>
                           <div className="folio">
-                            <span>Type</span>
+                            <span>Work 4: Edtech</span>
                             <span>05 / 08</span>
                           </div>
                         </article>
