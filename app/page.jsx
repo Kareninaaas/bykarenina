@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useScroll, useSpring } from "framer-motion";
+import Navbar from "../components/Navbar";
 
 const PANEL_TITLES = [
   "01 / 08 · Cover",
@@ -382,8 +383,33 @@ export default function Home() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [springProgress]);
 
+  const handleNavAction = (target) => {
+    switch (target) {
+      case "cover":
+        handlePanelClick(0);
+        break;
+      case "work":
+        handlePanelClick(1);
+        break;
+      case "archive":
+        handlePanelClick(4);
+        break;
+      case "about":
+        handlePanelClick(6);
+        break;
+      case "contact":
+        handlePanelClick(7);
+        break;
+      default:
+        handlePanelClick(0);
+    }
+  };
+
   return (
     <>
+      {/* Minimalist Split Navigation Bar */}
+      <Navbar onNavigate={handleNavAction} />
+
       {/* 600vh scroll container providing smooth travel for useScroll & useSpring */}
       <div ref={containerRef} style={{ height: "600vh" }} className="relative">
         <main
