@@ -67,18 +67,20 @@ export default function Home() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const MARGIN = 24;
 
-    // Layout state
+    // Layout configuration
     let mobile = false;
-    let TH0 = (58 * Math.PI) / 180;
     let vw = 0;
     let vh = 0;
     let PW = 300;
     let PH = 500;
     let S = 300;
-    let stageLen = 0;
-    let panMax = 0;
-    let scrollDist = 1600;
-    let uEnd = 0.4;
+    let scrollDist = 2000;
+
+    // Timeline landmarks
+    const S_ZIGZAG = 0.2; // point of maximum 3D accordion fold
+    const S_FLAT = 0.38; // point where zine is fully flat
+    const TH_PEAK = (52 * Math.PI) / 180; // accordion peak fold angle
+
     let stops = [0];
 
     // Animation state
@@ -98,70 +100,149 @@ export default function Home() {
 
     function render() {
       const s = cur;
-      const u = ease(clamp(s / uEnd, 0, 1));
-      const th = TH0 * (1 - u);
-      const c = Math.cos(th);
-      const fold = 1 - u;
-
-      scene.style.setProperty("--fold", fold.toFixed(3));
-
       let pos = 0;
       let activeIdx = 0;
+      let currentTh = 0;
+      let foldShade = 0;
 
       if (mobile) {
-        // Vertical mobile layout
-        const length = N * S * c;
-        const base = Math.max(MARGIN, (stageLen - length) / 2);
-        const pan = panMax * clamp((s - uEnd) / (1 - uEnd), 0, 1);
-        pos = (base - pan).toFixed(2);
+        // Mobile vertical fold logic
+        const panMax = Math.max(0, N * S + 2 * MARGIN - vh);
 
-        scene.style.transform = `translateZ(${(-0.5 * PH * Math.sin(th)).toFixed(1)}px)`;
-        zine.style.transform = `translate3d(0,${pos}px,0)`;
+        if (s <= S_ZIGZAG) {
+          // Closed booklet unfolding into vertical accordion
+          const u1 = ease(clamp(s / S_ZIGZAG, 0, 1));
+          currentTh = u1 * (48 * Math.PI) / 180;
+          foldShade = u1 * 0.7;
 
-        let best = 0;
-        let bd = Infinity;
-        for (let i = 0; i < N; i++) {
-          const panI = MARGIN + i * S + S / 2 - vh / 2;
-          const sI = panMax > 0 ? uEnd + (1 - uEnd) * clamp(panI / panMax, 0, 1) : uEnd;
-          const d = Math.abs(sI - s);
-          if (d < bd) {
-            bd = d;
-            best = i;
+          const startPos = (vh - PH) / 2;
+          const zigzagLen = N * PH * Math.cos(currentTh);
+          const zigzagPos = Math.max(MARGIN, (vh - zigzagLen) / 2);
+          pos = (1 - u1) * startPos + u1 * zigzagPos;
+
+          scene.style.transform = `translateZ(${(-0.5 * PH * Math.sin(currentTh)).toFixed(1)}px)`;
+          zine.style.transform = `translate3d(0,${pos.toFixed(2)}px,0)`;
+
+          for (let k = 0; k < N; k++) {
+            const odd = k % 2 === 0;
+            const shiftClosed = -k * PH;
+            const shiftZigzag = (odd ? k : k + 1) * PH * (Math.cos(currentTh) - 1);
+            const shift = (1 - u1) * shiftClosed + u1 * shiftZigzag;
+            const rot = u1 * (odd ? currentTh : -currentTh);
+            const z = (1 - u1) * (-2.5 * k);
+            panels[k].style.transform = `translateY(${shift.toFixed(2)}px) translateZ(${z.toFixed(2)}px) rotateX(${rot.toFixed(4)}rad)`;
           }
-        }
-        activeIdx = best;
-      } else {
-        // Desktop layout: centers active highlighted section
-        const startPos = (vw - N * PW * Math.cos(TH0)) / 2;
-        const panRange = (N - 1) * PW;
-        const pProgress = clamp((s - uEnd) / (1 - uEnd), 0, 1);
-        const flatPos = (vw - PW) / 2 - pProgress * panRange;
+          activeIdx = 0;
+        } else if (s <= S_FLAT) {
+          // Vertical accordion flattening
+          const u2 = ease(clamp((s - S_ZIGZAG) / (S_FLAT - S_ZIGZAG), 0, 1));
+          currentTh = (48 * Math.PI / 180) * (1 - u2);
+          foldShade = (1 - u2) * 0.7;
 
-        const rawPos = s < uEnd ? (1 - u) * startPos + u * ((vw - PW) / 2) : flatPos;
-        pos = rawPos.toFixed(2);
+          const zigzagLen = N * PH * Math.cos(currentTh);
+          const zigzagPos = Math.max(MARGIN, (vh - zigzagLen) / 2);
+          const flatStartPos = (vh - PH) / 2;
+          pos = (1 - u2) * zigzagPos + u2 * flatStartPos;
 
-        scene.style.transform = reduce
-          ? ""
-          : `rotateX(${(4 * fold).toFixed(2)}deg) rotateY(${(-9 * fold).toFixed(2)}deg)`;
-        zine.style.transform = `translate3d(${pos}px,0,0)`;
+          scene.style.transform = `translateZ(${(-0.5 * PH * Math.sin(currentTh)).toFixed(1)}px)`;
+          zine.style.transform = `translate3d(0,${pos.toFixed(2)}px,0)`;
 
-        if (s < uEnd * 0.4) {
+          for (let k = 0; k < N; k++) {
+            const odd = k % 2 === 0;
+            const shift = (odd ? k : k + 1) * PH * (Math.cos(currentTh) - 1);
+            const rot = odd ? currentTh : -currentTh;
+            panels[k].style.transform = `translateY(${shift.toFixed(2)}px) rotateX(${rot.toFixed(4)}rad)`;
+          }
           activeIdx = 0;
         } else {
+          // Flattened strip panning through sections
+          const pProg = clamp((s - S_FLAT) / (1 - S_FLAT), 0, 1);
+          currentTh = 0;
+          foldShade = 0;
+          pos = (vh - PH) / 2 - pProg * panMax;
+
+          scene.style.transform = "";
+          zine.style.transform = `translate3d(0,${pos.toFixed(2)}px,0)`;
+
+          for (let k = 0; k < N; k++) {
+            panels[k].style.transform = "";
+          }
+          activeIdx = clamp(Math.round(pProg * (N - 1)), 0, N - 1);
+        }
+      } else {
+        // Desktop horizontal fold logic
+        const startPos = (vw - PW) / 2; // Center cover on screen
+        const panRange = (N - 1) * PW;
+
+        if (s <= S_ZIGZAG) {
+          // Phase 1: Folded booklet sitting in front -> unfolds into 3D accordion zigzag
+          const u1 = ease(clamp(s / S_ZIGZAG, 0, 1));
+          currentTh = u1 * TH_PEAK;
+          foldShade = u1 * 0.75;
+
+          const c = Math.cos(currentTh);
+          const zigzagPos = (vw - N * PW * c) / 2;
+          pos = (1 - u1) * startPos + u1 * zigzagPos;
+
+          if (!reduce) {
+            scene.style.transform = `rotateX(${(4 * u1).toFixed(2)}deg) rotateY(${(-8 * u1).toFixed(2)}deg)`;
+          } else {
+            scene.style.transform = "";
+          }
+          zine.style.transform = `translate3d(${pos.toFixed(2)}px,0,0)`;
+
+          for (let k = 0; k < N; k++) {
+            const odd = k % 2 === 0;
+            const shiftClosed = -k * PW;
+            const shiftZigzag = (odd ? k : k + 1) * PW * (c - 1);
+            const shift = (1 - u1) * shiftClosed + u1 * shiftZigzag;
+            const rot = u1 * (odd ? -currentTh : currentTh);
+            const z = (1 - u1) * (-3 * k);
+            panels[k].style.transform = `translateX(${shift.toFixed(2)}px) translateZ(${z.toFixed(2)}px) rotateY(${rot.toFixed(4)}rad)`;
+          }
+          activeIdx = 0;
+        } else if (s <= S_FLAT) {
+          // Phase 2: 3D accordion flattens to desk
+          const u2 = ease(clamp((s - S_ZIGZAG) / (S_FLAT - S_ZIGZAG), 0, 1));
+          currentTh = TH_PEAK * (1 - u2);
+          foldShade = (1 - u2) * 0.75;
+
+          const c = Math.cos(currentTh);
+          const zigzagPos = (vw - N * PW * c) / 2;
+          pos = (1 - u2) * zigzagPos + u2 * startPos;
+
+          if (!reduce) {
+            scene.style.transform = `rotateX(${(4 * (1 - u2)).toFixed(2)}deg) rotateY(${(-8 * (1 - u2)).toFixed(2)}deg)`;
+          } else {
+            scene.style.transform = "";
+          }
+          zine.style.transform = `translate3d(${pos.toFixed(2)}px,0,0)`;
+
+          for (let k = 0; k < N; k++) {
+            const odd = k % 2 === 0;
+            const shift = (odd ? k : k + 1) * PW * (c - 1);
+            const rot = odd ? -currentTh : currentTh;
+            panels[k].style.transform = `translateX(${shift.toFixed(2)}px) rotateY(${rot.toFixed(4)}rad)`;
+          }
+          activeIdx = 0;
+        } else {
+          // Phase 3: Flat strip pans so each highlighted section is placed right in the middle
+          const pProgress = clamp((s - S_FLAT) / (1 - S_FLAT), 0, 1);
+          currentTh = 0;
+          foldShade = 0;
+          pos = startPos - pProgress * panRange;
+
+          scene.style.transform = "";
+          zine.style.transform = `translate3d(${pos.toFixed(2)}px,0,0)`;
+
+          for (let k = 0; k < N; k++) {
+            panels[k].style.transform = "";
+          }
           activeIdx = clamp(Math.round(pProgress * (N - 1)), 0, N - 1);
         }
       }
 
-      // Panel 3D transformations
-      for (let k = 0; k < N; k++) {
-        const odd = k % 2 === 0;
-        const shift = ((odd ? k : k + 1) * S * (c - 1)).toFixed(2);
-        if (mobile) {
-          panels[k].style.transform = `translateY(${shift}px) rotateX(${(odd ? th : -th).toFixed(4)}rad)`;
-        } else {
-          panels[k].style.transform = `translateX(${shift}px) rotateY(${(odd ? -th : th).toFixed(4)}rad)`;
-        }
-      }
+      scene.style.setProperty("--fold", foldShade.toFixed(3));
 
       // Highlight active panel in center
       if (activeIdx !== lastActiveIdx) {
@@ -179,10 +260,18 @@ export default function Home() {
       }
 
       bar.style.width = `${(s * 100).toFixed(1)}%`;
-      const a = `${Math.round((th * 180) / Math.PI)}° fold`;
-      if (a !== lastAngle) {
-        angleEl.textContent = a;
-        lastAngle = a;
+      let aText = "";
+      if (s < 0.05) {
+        aText = "Folded zine";
+      } else if (currentTh < 0.02) {
+        aText = "Flat strip";
+      } else {
+        aText = `${Math.round((currentTh * 180) / Math.PI)}° fold`;
+      }
+
+      if (aText !== lastAngle) {
+        angleEl.textContent = aText;
+        lastAngle = aText;
       }
     }
 
@@ -210,42 +299,35 @@ export default function Home() {
       vh = viewport.clientHeight;
 
       if (mobile) {
-        TH0 = (54 * Math.PI) / 180;
         PW = Math.min(vw * 0.85, 440);
         PH = clamp(vh * 0.6, 340, 560);
         S = PH;
-        stageLen = vh;
-        panMax = Math.max(0, N * S + 2 * MARGIN - vh);
-        const d1 = vh * 0.85;
-        scrollDist = Math.max(1, d1 + panMax);
-        uEnd = d1 / scrollDist;
+        scrollDist = Math.max(vh * 2.2, 1600);
         track.style.width = "100%";
         stage.style.perspective = "1200px";
         viewport.scrollLeft = 0;
 
+        // Mobile stops
         stops = [0];
         for (let i = 0; i < N; i++) {
-          const panI = MARGIN + i * S + S / 2 - vh / 2;
-          const sI = panMax > 0 ? uEnd + (1 - uEnd) * clamp(panI / panMax, 0, 1) : uEnd;
-          if (sI - stops[stops.length - 1] > 0.004) stops.push(sI);
+          const sI = S_FLAT + (1 - S_FLAT) * (i / (N - 1));
+          stops.push(sI);
         }
       } else {
-        TH0 = (58 * Math.PI) / 180;
         if (vw >= 1000) PW = clamp(vw * 0.22, 270, 330);
         else if (vw >= 600) PW = 280;
         else PW = clamp(vw * 0.72, 230, 300);
         PH = clamp(vh * 0.74, 380, 560);
         S = PW;
-        stageLen = vw;
-        uEnd = 0.35;
-        scrollDist = Math.max(vw * 2, (N + 1) * S * 1.2);
+        scrollDist = Math.max(vw * 2.2, (N + 1) * S * 1.3);
         track.style.width = `${vw + scrollDist}px`;
         stage.style.perspective = `${clamp(vw * 1.6, 1400, 2200)}px`;
         viewport.scrollLeft = keep * scrollDist;
 
+        // Desktop stops: Stop 0 is closed folded zine, then each section centered
         stops = [0];
         for (let i = 0; i < N; i++) {
-          const sI = uEnd + (1 - uEnd) * (i / (N - 1));
+          const sI = S_FLAT + (1 - S_FLAT) * (i / (N - 1));
           stops.push(sI);
         }
       }
@@ -317,13 +399,14 @@ export default function Home() {
       }
     }
 
-    // Scroll listeners
+    // Native scroll event
     const onScroll = () => {
       if (mobile) return;
       target = clamp(viewport.scrollLeft / scrollDist, 0, 1);
       kick();
     };
 
+    // Wheel event (snaps to nearest panel after scrolling pauses)
     const onWheel = (e) => {
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       e.preventDefault();
@@ -344,7 +427,7 @@ export default function Home() {
       }
     };
 
-    // Mobile touch scroll listeners
+    // Mobile touch events
     let touchY0 = 0;
     const onTouchStart = (e) => {
       if (!mobile || e.touches.length !== 1) return;
@@ -367,6 +450,7 @@ export default function Home() {
       }
     };
 
+    // Click on panel to center it
     const onClick = (e) => {
       const panelEl = e.target.closest(".panel");
       if (panelEl && !e.target.closest("button, a")) {
@@ -377,6 +461,7 @@ export default function Home() {
       }
     };
 
+    // Keyboard arrow navigation
     const onKeyDown = (e) => {
       let handled = true;
       const k = e.key;
@@ -450,7 +535,7 @@ export default function Home() {
         id="viewport"
         ref={viewportRef}
         tabIndex={0}
-        aria-label="Accordion zine. Scroll or use arrow keys to unfold it."
+        aria-label="Folded zine. Scroll or use arrow keys to unfold it."
       >
         <div className="track" id="track" ref={trackRef}>
           <div className="stage" id="stage" ref={stageRef}>
@@ -828,7 +913,7 @@ export default function Home() {
           <i id="bar" ref={barRef} />
         </div>
         <span className="angle" id="angle" ref={angleRef}>
-          58° fold
+          Folded zine
         </span>
       </div>
     </>
