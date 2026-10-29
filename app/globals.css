@@ -224,14 +224,11 @@ body {
   border-top-color: rgba(244, 246, 255, .3);
 }
 
-/* Contact panel: taller so social icons breathe */
-.contact-panel {
-  min-height: calc(var(--ph, 560px) + 40px);
-}
-
-/* Social icons in contact folio */
+/* Social icons in contact folio (taller footer bar for logos) */
 .folio--contact {
+  padding-top: 14px;
   padding-bottom: 16px;
+  align-items: center;
 }
 
 .folio-socials {
