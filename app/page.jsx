@@ -653,6 +653,14 @@ export default function Home() {
                               <p className="lede">
                                 It’s the question I’ve kept asking myself throughout five years of designing.
                               </p>
+                              <div className="about-image-wrap">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src="/about-portrait.png"
+                                  alt="Karenina silhouette"
+                                  className="about-image"
+                                />
+                              </div>
                               <hr className="rule" />
                               <div className="brands-marquee-wrap">
                                 <span className="brands-marquee-label">Clients & Brands</span>
@@ -767,7 +775,7 @@ export default function Home() {
                                       Copy address
                                     </button>
                                     <a
-                                      href="/resume.pdf"
+                                      href="https://drive.google.com/file/d/1ry7YjTKziIDcmBb_cTBZ_dn2MMILAD8f/view"
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className="btn-resume"
