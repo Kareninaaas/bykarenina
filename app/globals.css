@@ -49,49 +49,48 @@
   box-sizing: border-box;
 }
 
-html, body {
-  height: 100%;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
+html {
+  min-height: 100%;
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
 }
 
 body {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
   background: var(--desk);
   color: var(--ink);
   font-family: var(--f-body);
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
-/* Scroll container: on desktop its scrollLeft is the animation clock */
-.viewport {
-  position: relative;
-  height: 100%;
-  width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  cursor: default;
-  outline: none;
-}
-.viewport::-webkit-scrollbar { display: none; }
-.track { height: 100%; }
-
+/* 3D Stage & Scene setup */
 .stage {
   position: sticky;
-  left: 0;
   top: 0;
-  height: 100%;
+  left: 0;
+  width: 100%;
+  height: 100vh;
   overflow: hidden;
+  perspective: 1500px;
+  perspective-origin: center center;
+  transform-style: preserve-3d;
 }
+
 .scene {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
+  will-change: transform;
 }
+
 .zine {
   position: absolute;
   left: 0;
@@ -99,6 +98,7 @@ body {
   margin-top: calc(var(--ph) / -2);
   display: flex;
   transform-style: preserve-3d;
+  will-change: transform;
 }
 
 /* Panels */
@@ -118,41 +118,49 @@ body {
   transition: box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
   cursor: pointer;
 }
+
 .panel:nth-child(odd)  { transform-origin: left center; }
 .panel:nth-child(even) { transform-origin: right center; }
 .panel.blue { --panel-bg: var(--blue); color: var(--on-blue); }
 .panel.tint { --panel-bg: var(--paper-2); }
 
-/* Desktop highlighted active panel */
-@media (min-width: 769px) {
-  .panel.active {
-    box-shadow: 0 42px 75px -20px rgba(0, 0, 0, .6), 0 0 0 2.5px var(--pink), 0 0 28px rgba(255, 79, 139, 0.28);
-    opacity: 1;
-    z-index: 10;
-  }
-  .panel:not(.active) {
-    opacity: 0.88;
-  }
+/* Highlighted active panel centered in viewport */
+.panel.active {
+  box-shadow: 0 42px 75px -20px rgba(0, 0, 0, .6), 0 0 0 2.5px var(--pink), 0 0 28px rgba(255, 79, 139, 0.28);
+  opacity: 1;
+  z-index: 10;
+}
+.panel:not(.active) {
+  opacity: 0.88;
 }
 
-/* Crease shading: opacity follows the fold angle (0 when flat) */
+/* Realistic crease occlusion shadows tied to fold angle */
 .panel::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: var(--fold, 1);
+  opacity: var(--crease-opacity, 0);
+  transition: opacity 0.05s linear;
 }
 .panel:nth-child(odd)::after {
   background: linear-gradient(90deg,
-    rgba(0, 0, 0, .40) 0%, rgba(0, 0, 0, .10) 22%, rgba(0, 0, 0, 0) 58%, rgba(255, 255, 255, .13) 100%);
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0.22) 20%,
+    rgba(0, 0, 0, 0.05) 55%,
+    rgba(255, 255, 255, 0.14) 100%);
+  box-shadow: inset 14px 0 20px -8px rgba(0, 0, 0, 0.5);
 }
 .panel:nth-child(even)::after {
   background: linear-gradient(270deg,
-    rgba(0, 0, 0, .52) 0%, rgba(0, 0, 0, .22) 24%, rgba(0, 0, 0, .17) 70%, rgba(255, 255, 255, .06) 100%);
+    rgba(0, 0, 0, 0.65) 0%,
+    rgba(0, 0, 0, 0.28) 22%,
+    rgba(0, 0, 0, 0.08) 60%,
+    rgba(255, 255, 255, 0.10) 100%);
+  box-shadow: inset -14px 0 20px -8px rgba(0, 0, 0, 0.6);
 }
 
-/* No inner scrolling: content is short and the visual fills what is left */
+/* Panel content */
 .inner {
   position: absolute;
   inset: 0;
@@ -162,6 +170,7 @@ body {
   flex-direction: column;
   gap: 12px;
 }
+
 .folio {
   position: absolute;
   left: 0; right: 0; bottom: 0;
@@ -229,7 +238,7 @@ p { margin: 0; max-width: 34ch; }
 }
 .hint .m { display: none; }
 
-/* Visuals: flex to the space left in the panel */
+/* Visuals */
 .mock {
   flex: 1 1 0;
   min-height: 0;
@@ -329,7 +338,7 @@ button.copy {
   cursor: pointer;
   align-self: flex-start;
 }
-button.copy:focus-visible, .viewport:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+button.copy:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
 
 /* HUD */
 .hud {
@@ -353,10 +362,11 @@ button.copy:focus-visible, .viewport:focus-visible { outline: 2px solid var(--pi
 .hud .angle { min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .hud .title { display: none; } }
 
-/* ---------- Mobile: vertical paper stack, folds on the X axis ---------- */
+/* Mobile vertical fold */
 @media (max-width: 768px) {
-  .viewport { overflow: hidden; touch-action: none; cursor: default; overscroll-behavior: none; }
-  .stage { touch-action: none; }
+  .stage {
+    perspective: 1200px;
+  }
   .zine {
     flex-direction: column;
     left: 50%;
@@ -368,13 +378,14 @@ button.copy:focus-visible, .viewport:focus-visible { outline: 2px solid var(--pi
   .panel:nth-child(odd)  { transform-origin: top center; }
   .panel:nth-child(even) { transform-origin: bottom center; }
 
-  /* Lighter shadow and two-stop gradients keep compositing cheap on phones */
   .panel { box-shadow: 0 10px 16px -12px rgba(0, 0, 0, .5); }
   .panel:nth-child(odd)::after {
-    background: linear-gradient(180deg, rgba(0, 0, 0, .34) 0%, rgba(0, 0, 0, 0) 55%);
+    background: linear-gradient(180deg, rgba(0, 0, 0, .45) 0%, rgba(0, 0, 0, 0) 55%);
+    box-shadow: inset 0 10px 16px -6px rgba(0, 0, 0, 0.4);
   }
   .panel:nth-child(even)::after {
-    background: linear-gradient(0deg, rgba(0, 0, 0, .46) 0%, rgba(0, 0, 0, .14) 60%);
+    background: linear-gradient(0deg, rgba(0, 0, 0, .55) 0%, rgba(0, 0, 0, .14) 60%);
+    box-shadow: inset 0 -10px 16px -6px rgba(0, 0, 0, 0.5);
   }
   .hint .d { display: none; }
   .hint .m { display: inline; }
