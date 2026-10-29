@@ -280,7 +280,7 @@ h2 {
 h2 {
   font-size: 38px;
   line-height: .98;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 p {
@@ -289,7 +289,7 @@ p {
 }
 
 .lede {
-  font-size: 19px;
+  font-size: 14px;
   line-height: 1.4;
 }
 
@@ -679,6 +679,41 @@ button.copy:hover {
 }
 
 button.copy:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+}
+
+.contact-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-resume {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 11px/1 var(--f-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 12px 14px;
+  background: transparent;
+  color: var(--on-blue);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-resume:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.8);
+  color: #fff;
+}
+
+.btn-resume:focus-visible {
   outline: 2px solid var(--paper);
   outline-offset: 3px;
 }

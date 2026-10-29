@@ -745,9 +745,20 @@ export default function Home() {
                                   <div className="mail" id="mail" ref={mailRef}>
                                     kareninaaas@gmail.com
                                   </div>
-                                  <button className="copy" id="copy" type="button" onClick={handleCopy}>
-                                    Copy address
-                                  </button>
+                                  <div className="contact-actions">
+                                    <button className="copy" id="copy" type="button" onClick={handleCopy}>
+                                      Copy address
+                                    </button>
+                                    <a
+                                      href="/resume.pdf"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="btn-resume"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      Resume
+                                    </a>
+                                  </div>
                                   <p
                                     id="copyNote"
                                     aria-live="polite"
