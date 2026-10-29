@@ -2,6 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 
+const PANEL_TITLES = [
+  "01 / 08 · Cover",
+  "02 / 08 · Studio",
+  "03 / 08 · Kade Transit",
+  "04 / 08 · Saltmarsh Press",
+  "05 / 08 · Tidal Ledger",
+  "06 / 08 · Fieldnotes Grotesk",
+  "07 / 08 · Process",
+  "08 / 08 · Contact",
+];
+
 export default function Home() {
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
@@ -10,6 +21,7 @@ export default function Home() {
   const zineRef = useRef(null);
   const barRef = useRef(null);
   const angleRef = useRef(null);
+  const titleRef = useRef(null);
   const mailRef = useRef(null);
 
   const [copyNote, setCopyNote] = useState("");
@@ -42,6 +54,7 @@ export default function Home() {
     const zine = zineRef.current;
     const bar = barRef.current;
     const angleEl = angleRef.current;
+    const titleEl = titleRef.current;
 
     if (!viewport || !track || !stage || !scene || !zine || !bar || !angleEl) {
       return;
@@ -65,8 +78,7 @@ export default function Home() {
     let stageLen = 0;
     let panMax = 0;
     let scrollDist = 1600;
-    let uEnd = 0.45;
-    let pStart = 0.3;
+    let uEnd = 0.4;
     let stops = [0];
 
     // Animation state
@@ -78,6 +90,7 @@ export default function Home() {
     let suppressT = 0;
     let suppress = false;
     let lastAngle = "";
+    let lastActiveIdx = -1;
 
     function clamp(v, a, b) {
       return Math.min(b, Math.max(a, v));
@@ -95,22 +108,57 @@ export default function Home() {
 
       scene.style.setProperty("--fold", fold.toFixed(3));
 
-      // Placement along scroll axis: centre while it fits, then pan across flat strip
-      const length = N * S * c;
-      const base = Math.max(MARGIN, (stageLen - length) / 2);
-      const pan = panMax * clamp((s - pStart) / (1 - pStart), 0, 1);
-      const pos = (base - pan).toFixed(2);
+      let pos = 0;
+      let activeIdx = 0;
 
       if (mobile) {
+        // Vertical mobile layout
+        const length = N * S * c;
+        const base = Math.max(MARGIN, (stageLen - length) / 2);
+        const pan = panMax * clamp((s - uEnd) / (1 - uEnd), 0, 1);
+        pos = (base - pan).toFixed(2);
+
         scene.style.transform = `translateZ(${(-0.5 * PH * Math.sin(th)).toFixed(1)}px)`;
         zine.style.transform = `translate3d(0,${pos}px,0)`;
+
+        // Mobile active index
+        let best = 0;
+        let bd = Infinity;
+        for (let i = 0; i < N; i++) {
+          const panI = MARGIN + i * S + S / 2 - vh / 2;
+          const sI = panMax > 0 ? uEnd + (1 - uEnd) * clamp(panI / panMax, 0, 1) : uEnd;
+          const d = Math.abs(sI - s);
+          if (d < bd) {
+            bd = d;
+            best = i;
+          }
+        }
+        activeIdx = best;
       } else {
+        // Desktop layout: places each highlighted section right in the middle of the screen
+        const startPos = (vw - N * PW * Math.cos(TH0)) / 2;
+        const panRange = (N - 1) * PW;
+        const pProgress = clamp((s - uEnd) / (1 - uEnd), 0, 1);
+        const flatPos = (vw - PW) / 2 - pProgress * panRange;
+
+        // Smooth transition from centered folded stack to centered active panel
+        const rawPos = s < uEnd ? (1 - u) * startPos + u * ((vw - PW) / 2) : flatPos;
+        pos = rawPos.toFixed(2);
+
         scene.style.transform = reduce
           ? ""
           : `rotateX(${(4 * fold).toFixed(2)}deg) rotateY(${(-9 * fold).toFixed(2)}deg)`;
         zine.style.transform = `translate3d(${pos}px,0,0)`;
+
+        // Determine active section index centered in the middle of the screen
+        if (s < uEnd * 0.4) {
+          activeIdx = 0;
+        } else {
+          activeIdx = clamp(Math.round(pProgress * (N - 1)), 0, N - 1);
+        }
       }
 
+      // Panel hinges & 3D transformations
       for (let k = 0; k < N; k++) {
         const odd = k % 2 === 0;
         const shift = ((odd ? k : k + 1) * S * (c - 1)).toFixed(2);
@@ -118,6 +166,21 @@ export default function Home() {
           panels[k].style.transform = `translateY(${shift}px) rotateX(${(odd ? th : -th).toFixed(4)}rad)`;
         } else {
           panels[k].style.transform = `translateX(${shift}px) rotateY(${(odd ? -th : th).toFixed(4)}rad)`;
+        }
+      }
+
+      // Highlight the active panel centered on screen
+      if (activeIdx !== lastActiveIdx) {
+        lastActiveIdx = activeIdx;
+        panels.forEach((p, idx) => {
+          if (idx === activeIdx) {
+            p.classList.add("active");
+          } else {
+            p.classList.remove("active");
+          }
+        });
+        if (titleEl) {
+          titleEl.textContent = PANEL_TITLES[activeIdx] || "Leporello · Studio Hollin";
         }
       }
 
@@ -137,7 +200,7 @@ export default function Home() {
         raf = 0;
         return;
       }
-      cur += d * (pull ? 0.4 : 0.12);
+      cur += d * (pull ? 0.4 : 0.14);
       render();
       raf = requestAnimationFrame(tick);
     }
@@ -162,7 +225,6 @@ export default function Home() {
         const d1 = vh * 0.85;
         scrollDist = Math.max(1, d1 + panMax);
         uEnd = d1 / scrollDist;
-        pStart = uEnd;
         track.style.width = "100%";
         stage.style.perspective = "1200px";
         viewport.scrollLeft = 0;
@@ -175,19 +237,24 @@ export default function Home() {
         }
       } else {
         TH0 = (58 * Math.PI) / 180;
-        if (vw >= 1000) PW = clamp(vw * 0.21, 260, 320);
+        if (vw >= 1000) PW = clamp(vw * 0.22, 270, 330);
         else if (vw >= 600) PW = 280;
         else PW = clamp(vw * 0.72, 230, 300);
         PH = clamp(vh * 0.74, 380, 560);
         S = PW;
         stageLen = vw;
-        panMax = Math.max(0, N * S + 2 * MARGIN - vw);
-        scrollDist = Math.max(vw * 1.5, N * S * 0.9);
-        uEnd = 0.45;
-        pStart = 0.3;
+        uEnd = 0.35;
+        scrollDist = Math.max(vw * 2, (N + 1) * S * 1.2);
         track.style.width = `${vw + scrollDist}px`;
         stage.style.perspective = `${clamp(vw * 1.6, 1400, 2200)}px`;
         viewport.scrollLeft = keep * scrollDist;
+
+        // Desktop stops: exact snap positions that center each highlighted section
+        stops = [0]; // 0: folded state in center
+        for (let i = 0; i < N; i++) {
+          const sI = uEnd + (1 - uEnd) * (i / (N - 1));
+          stops.push(sI);
+        }
       }
 
       scene.style.setProperty("--pw", `${PW}px`);
@@ -223,12 +290,38 @@ export default function Home() {
       }
       idx = clamp(idx + dir, 0, stops.length - 1);
       target = stops[idx];
+      if (!mobile) {
+        viewport.scrollTo({
+          left: target * scrollDist,
+          behavior: reduce ? "auto" : "smooth",
+        });
+      }
       kick();
     }
 
     function snapTo(s) {
       target = nearestStop(clamp(s, 0, 1));
+      if (!mobile) {
+        viewport.scrollTo({
+          left: target * scrollDist,
+          behavior: reduce ? "auto" : "smooth",
+        });
+      }
       kick();
+    }
+
+    function goToPanel(index) {
+      if (index >= 0 && index < N) {
+        const sI = stops[index + 1];
+        target = sI;
+        if (!mobile) {
+          viewport.scrollTo({
+            left: sI * scrollDist,
+            behavior: reduce ? "auto" : "smooth",
+          });
+        }
+        kick();
+      }
     }
 
     function gainAt(s) {
@@ -313,6 +406,10 @@ export default function Home() {
         }, 140);
       } else {
         viewport.scrollLeft += e.deltaY * mult;
+        clearTimeout(wheelT);
+        wheelT = window.setTimeout(() => {
+          snapTo(target);
+        }, 180);
       }
     };
 
@@ -358,6 +455,9 @@ export default function Home() {
       if (drag && drag.pull) pullEnd(false);
       drag = null;
       viewport.classList.remove("dragging");
+      if (moved && !mobile) {
+        snapTo(target);
+      }
     };
 
     const onClick = (e) => {
@@ -365,30 +465,40 @@ export default function Home() {
         e.preventDefault();
         e.stopPropagation();
         moved = false;
+        return;
+      }
+
+      // Check if user clicked on a panel directly to center it in the middle of the screen
+      const panelEl = e.target.closest(".panel");
+      if (panelEl && !e.target.closest("button, a")) {
+        const idx = panels.indexOf(panelEl);
+        if (idx !== -1) {
+          goToPanel(idx);
+        }
       }
     };
 
     const onKeyDown = (e) => {
       let handled = true;
       const k = e.key;
-      if (mobile) {
-        if (k === "ArrowDown" || k === "ArrowRight" || k === "PageDown") stepStop(1);
-        else if (k === "ArrowUp" || k === "ArrowLeft" || k === "PageUp") stepStop(-1);
-        else if (k === "Home") {
-          target = 0;
-          kick();
-        } else if (k === "End") {
-          target = 1;
-          kick();
-        } else handled = false;
+      if (k === "ArrowDown" || k === "ArrowRight" || k === "PageDown") {
+        stepStop(1);
+      } else if (k === "ArrowUp" || k === "ArrowLeft" || k === "PageUp") {
+        stepStop(-1);
+      } else if (k === "Home") {
+        target = 0;
+        if (!mobile) {
+          viewport.scrollTo({ left: 0, behavior: reduce ? "auto" : "smooth" });
+        }
+        kick();
+      } else if (k === "End") {
+        target = 1;
+        if (!mobile) {
+          viewport.scrollTo({ left: scrollDist, behavior: reduce ? "auto" : "smooth" });
+        }
+        kick();
       } else {
-        const step = vw * 0.3;
-        const beh = reduce ? "auto" : "smooth";
-        if (k === "ArrowRight" || k === "PageDown") viewport.scrollBy({ left: step, behavior: beh });
-        else if (k === "ArrowLeft" || k === "PageUp") viewport.scrollBy({ left: -step, behavior: beh });
-        else if (k === "Home") viewport.scrollTo({ left: 0, behavior: beh });
-        else if (k === "End") viewport.scrollTo({ left: scrollDist, behavior: beh });
-        else handled = false;
+        handled = false;
       }
       if (handled && !(e.target.closest && e.target.closest("button"))) {
         e.preventDefault();
@@ -823,7 +933,9 @@ export default function Home() {
       </main>
 
       <div className="hud" aria-hidden="true">
-        <span className="title">Leporello · Studio Hollin</span>
+        <span className="title" ref={titleRef}>
+          01 / 08 · Cover
+        </span>
         <div className="bar">
           <i id="bar" ref={barRef} />
         </div>

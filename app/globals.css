@@ -116,11 +116,25 @@ body {
   -webkit-backface-visibility: hidden;
   will-change: transform;
   box-shadow: 0 34px 50px -28px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .12);
+  transition: box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+  cursor: pointer;
 }
 .panel:nth-child(odd)  { transform-origin: left center; }
 .panel:nth-child(even) { transform-origin: right center; }
 .panel.blue { --panel-bg: var(--blue); color: var(--on-blue); }
 .panel.tint { --panel-bg: var(--paper-2); }
+
+/* Desktop highlighted active panel */
+@media (min-width: 769px) {
+  .panel.active {
+    box-shadow: 0 42px 75px -20px rgba(0, 0, 0, .6), 0 0 0 2.5px var(--pink), 0 0 28px rgba(255, 79, 139, 0.28);
+    opacity: 1;
+    z-index: 10;
+  }
+  .panel:not(.active) {
+    opacity: 0.88;
+  }
+}
 
 /* Crease shading: opacity follows the fold angle (0 when flat) */
 .panel::after {
@@ -332,10 +346,11 @@ button.copy:focus-visible, .viewport:focus-visible { outline: 2px solid var(--pi
   text-transform: uppercase;
   pointer-events: none;
   color: var(--ink);
+  z-index: 100;
 }
 .hud .bar { flex: 1; height: 2px; background: var(--rule); position: relative; min-width: 0; }
 .hud .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--pink); display: block; }
-.hud .title { white-space: nowrap; }
+.hud .title { white-space: nowrap; transition: color 0.2s ease; }
 .hud .angle { min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .hud .title { display: none; } }
 
