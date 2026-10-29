@@ -10,9 +10,9 @@
   --on-blue: #f4f6ff;
   --chip-bg: rgba(18, 26, 46, .06);
 
-  --f-display: var(--font-bricolage, "Bricolage Grotesque", "Arial Narrow", "Helvetica Neue", Arial, sans-serif);
-  --f-body: var(--font-dm-sans, "DM Sans", "Helvetica Neue", Arial, sans-serif);
-  --f-mono: var(--font-jetbrains-mono, "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  --f-display: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --f-body: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --f-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
