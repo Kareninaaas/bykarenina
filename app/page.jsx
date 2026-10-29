@@ -397,7 +397,6 @@ export default function Home() {
                   onClick={() => handlePanelClick(0)}
                 >
                   <div className="inner">
-                    <span className="eyebrow">Hello, i'm</span>
                     <h1>Karenina</h1>
                     <p className="sub">
                       Product Designer, Graphic Designer, and Illustrator who loves making things that are fun to use.
@@ -410,13 +409,9 @@ export default function Home() {
                         className="cover-image"
                       />
                     </div>
-                    <span className="hint">
-                      <span className="d">Scroll to unfold →</span>
-                      <span className="m">Scroll to unfold</span>
-                    </span>
                   </div>
                   <div className="folio">
-                    <span>Cover</span>
+                    <span>Hello</span>
                     <span>01 / 08</span>
                   </div>
                 </article>
@@ -738,7 +733,7 @@ export default function Home() {
                               ref={(el) => (hingeNodesRef.current[6] = el)}
                             >
                               <article
-                                className="panel-card blue"
+                                className="panel-card blue contact-panel"
                                 ref={(el) => (cardsRef.current[7] = el)}
                                 aria-label="Contact"
                                 onClick={() => handlePanelClick(7)}
@@ -767,7 +762,7 @@ export default function Home() {
                                 <div className="folio folio--contact">
                                   <div className="folio-socials">
                                     <a
-                                      href="https://www.linkedin.com/in/kareninaaas"
+                                      href="https://www.linkedin.com/in/karenina-santikaputri/"
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       aria-label="LinkedIn"
@@ -776,11 +771,11 @@ export default function Home() {
                                     >
                                       {/* LinkedIn */}
                                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true">
-                                        <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+                                        <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
                                       </svg>
                                     </a>
                                     <a
-                                      href="https://www.behance.net/kareninaaas"
+                                      href="https://www.behance.net/kareninasp"
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       aria-label="Behance"
@@ -789,7 +784,7 @@ export default function Home() {
                                     >
                                       {/* Behance */}
                                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true">
-                                        <path d="M22 7h-7V5h7v2zm1.726 10c-.442 1.297-2.029 3-5.101 3-3.074 0-5.564-1.729-5.564-5.675 0-3.91 2.325-5.92 5.466-5.92 3.082 0 4.964 1.782 5.375 4.426.078.506.109 1.188.095 2.14H15.97c.13 1.2.836 1.9 2.111 1.9.736 0 1.332-.461.64-.857h3.644zm-9.76-7.34c-.427 1.13-.428 2.346-.428 2.346H19.4s-.06-1.171-.524-2.346c-.35-.883-1.011-1.443-1.99-1.443-.979 0-1.68.56-1.92 1.443zM0 5h8.5C11.308 5 13 6.5 13 9c0 2-1.315 3.088-2.5 3.5C12 12.9 13 14.236 13 16c0 2.748-2.252 5-6 5H0V5zm3.5 6.5h4.5c.828 0 1.5-.672 1.5-1.5S8.828 9 8 9H3.5v2.5zm0 6h5c.828 0 1.5-.672 1.5-1.5S9.328 14.5 8.5 14.5H3.5V17.5z"/>
+                                        <path d="M22 7h-7V5h7v2zm1.726 10c-.442 1.297-2.029 3-5.101 3-3.074 0-5.564-1.729-5.564-5.675 0-3.91 2.325-5.92 5.466-5.92 3.082 0 4.964 1.782 5.375 4.426.078.506.109 1.188.095 2.14H15.97c.13 1.2.836 1.9 2.111 1.9.736 0 1.332-.461.64-.857h3.644zm-9.76-7.34c-.427 1.13-.428 2.346-.428 2.346H19.4s-.06-1.171-.524-2.346c-.35-.883-1.011-1.443-1.99-1.443-.979 0-1.68.56-1.92 1.443zM0 5h8.5C11.308 5 13 6.5 13 9c0 2-1.315 3.088-2.5 3.5C12 12.9 13 14.236 13 16c0 2.748-2.252 5-6 5H0V5zm3.5 6.5h4.5c.828 0 1.5-.672 1.5-1.5S8.828 9 8 9H3.5v2.5zm0 6h5c.828 0 1.5-.672 1.5-1.5S9.328 14.5 8.5 14.5H3.5V17.5z" />
                                       </svg>
                                     </a>
                                   </div>

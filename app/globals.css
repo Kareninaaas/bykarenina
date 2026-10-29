@@ -225,7 +225,7 @@ body {
 }
 
 /* Contact panel: taller so social icons breathe */
-.panel-card.blue {
+.contact-panel {
   min-height: calc(var(--ph, 560px) + 40px);
 }
 
