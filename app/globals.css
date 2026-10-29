@@ -460,15 +460,101 @@ p {
   display: block;
 }
 
-/* About portrait image (bare, showing bottom silhouette) */
-.about-image-bare {
+/* About card layout: Portrait background strictly above brands, with brands flush above folio */
+.about-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--pw);
+  height: var(--ph);
+  background: #ffffff;
+}
+
+.about-hero {
+  flex: 1;
   width: 100%;
-  height: 180px;
-  object-fit: cover;
-  object-position: bottom center;
+  padding: 30px 28px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background-image: url("/about-portrait.png");
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  color: #fff;
+  position: relative;
+  z-index: 1;
+}
+
+.about-hero h2,
+.about-hero .lede {
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.about-bottom-stack {
+  position: relative;
+  width: 100%;
+  background: #ffffff;
+  z-index: 2;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.12);
+  border-top: 1px solid var(--rule);
+}
+
+.about-bottom-stack .brands-marquee-wrap {
+  width: 100%;
+  margin: 0;
+  padding: 12px 0 10px;
+  background: #ffffff;
+}
+
+.about-bottom-stack .brands-marquee-label {
   display: block;
-  margin-top: auto;
-  border-radius: 4px;
+  padding: 0 20px 8px;
+  color: #111111;
+  text-shadow: none;
+  font-weight: 700;
+}
+
+.about-bottom-stack .folio {
+  position: static;
+  width: 100%;
+  background: #ffffff;
+  border-top: 1px solid var(--rule);
+  color: #111111;
+  padding: 10px 20px 12px;
+}
+
+@media (max-width: 768px) {
+  .about-hero {
+    padding: 22px 20px 16px;
+    gap: 12px;
+  }
+
+  .about-bottom-stack .brands-marquee-wrap {
+    padding: 8px 0 6px;
+  }
+
+  .about-bottom-stack .brands-marquee-label {
+    font-size: 9.5px;
+    padding: 0 16px 4px;
+  }
+
+  .brands-track {
+    gap: 20px;
+  }
+
+  .brand-logo-item {
+    height: 44px;
+  }
+
+  .brand-logo-img {
+    height: 32px;
+    max-width: 95px;
+  }
 }
 
 .hint {

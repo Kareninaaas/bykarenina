@@ -48,7 +48,7 @@ export default function Navbar({ onNavigate }) {
             handleLinkClick("cover");
           }}
         >
-          Felix Weiss
+          Karenina
         </a>
 
         {/* Desktop View (> 768px): Split Layout */}
@@ -67,8 +67,10 @@ export default function Navbar({ onNavigate }) {
               <li>
                 <button
                   type="button"
-                  className="nav-link"
-                  onClick={() => handleLinkClick("archive")}
+                  className="nav-link is-disabled"
+                  disabled
+                  aria-disabled="true"
+                  title="Coming soon"
                 >
                   Archive
                 </button>
@@ -96,7 +98,7 @@ export default function Navbar({ onNavigate }) {
           </div>
         </div>
 
-        {/* Mobile View (<= 768px): Minimalist [+] / [×] Toggle */}
+        {/* Mobile View (<= 768px): Minimalist [+] / [-] Toggle */}
         <button
           type="button"
           className="menu-toggle"
@@ -105,59 +107,57 @@ export default function Navbar({ onNavigate }) {
           aria-controls="mobile-nav-drawer"
           onClick={() => setIsOpen(!isOpen)}
         >
-          <span className="toggle-text">{isOpen ? "[×]" : "[+]"}</span>
+          <span className="toggle-text">{isOpen ? "[-]" : "[+]"}</span>
         </button>
       </header>
 
-      {/* Full-Screen Mobile Overlay Menu */}
+      {/* Mobile Menu Dropdown Bar */}
       <div
         id="mobile-nav-drawer"
-        className={`menu-overlay ${isOpen ? "is-open" : ""}`}
+        className={`mobile-menu-container ${isOpen ? "is-open" : ""}`}
         aria-hidden={!isOpen}
       >
-        <nav aria-label="Mobile Navigation">
-          <ul className="mobile-nav-list">
-            <li>
-              <button
-                type="button"
-                className="mobile-nav-link"
-                onClick={() => handleLinkClick("work")}
-              >
-                Work
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="mobile-nav-link"
-                onClick={() => handleLinkClick("archive")}
-              >
-                Archive
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="mobile-nav-link"
-                onClick={() => handleLinkClick("about")}
-              >
-                About
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="mobile-nav-link"
-                onClick={() => handleLinkClick("contact")}
-              >
-                Contact
-              </button>
-            </li>
-          </ul>
+        <nav aria-label="Mobile Navigation" className="mobile-menu-inner">
+          {/* Left Side: Work, Archive, About with comma separation */}
+          <div className="mobile-menu-left">
+            <button
+              type="button"
+              className="mobile-menu-item"
+              onClick={() => handleLinkClick("work")}
+            >
+              Work
+            </button>
+            <span className="mobile-menu-sep">,</span>
+            <button
+              type="button"
+              className="mobile-menu-item is-disabled"
+              disabled
+              aria-disabled="true"
+              title="Coming soon"
+            >
+              Archive
+            </button>
+            <span className="mobile-menu-sep">,</span>
+            <button
+              type="button"
+              className="mobile-menu-item"
+              onClick={() => handleLinkClick("about")}
+            >
+              About
+            </button>
+          </div>
+
+          {/* Right Side: Contact */}
+          <div className="mobile-menu-right">
+            <button
+              type="button"
+              className="mobile-menu-item"
+              onClick={() => handleLinkClick("contact")}
+            >
+              Contact
+            </button>
+          </div>
         </nav>
-        <div className="mobile-menu-footer">
-          <span>© 2026 Felix Weiss</span>
-        </div>
       </div>
     </>
   );

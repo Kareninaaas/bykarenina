@@ -643,17 +643,19 @@ export default function Home() {
                           ref={(el) => (hingeNodesRef.current[4] = el)}
                         >
                           <article
-                            className="panel-card"
+                            className="panel-card about-card"
                             ref={(el) => (cardsRef.current[5] = el)}
                             aria-label="About"
                             onClick={() => handlePanelClick(5)}
                           >
-                            <div className="inner">
+                            <div className="about-hero">
                               <h2>“What if we tried something different?”</h2>
                               <p className="lede">
                                 It’s the question I’ve kept asking myself throughout five years of designing.
                               </p>
-                              <hr className="rule" />
+                            </div>
+
+                            <div className="about-bottom-stack">
                               <div className="brands-marquee-wrap">
                                 <span className="brands-marquee-label">Clients & Brands</span>
                                 <div className="brands-marquee" aria-label="Brand partners carousel">
@@ -680,16 +682,11 @@ export default function Home() {
                                   </div>
                                 </div>
                               </div>
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src="/about-portrait.png"
-                                alt="Karenina silhouette"
-                                className="about-image-bare"
-                              />
-                            </div>
-                            <div className="folio">
-                              <span>About</span>
-                              <span>06 / 08</span>
+
+                              <div className="folio">
+                                <span>About</span>
+                                <span>06 / 08</span>
+                              </div>
                             </div>
                           </article>
 

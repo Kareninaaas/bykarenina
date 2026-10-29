@@ -9,8 +9,8 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata = {
-  title: "Leporello Zine · Studio Hollin",
-  description: "An independent design studio. Eight panels, four projects, one long fold.",
+  title: "Karenina | Product Designer",
+  description: "I’ve been working as UIUX Designer for 5 Years and through this role I got good opportunity to work with agencies and companies such as BusyPeople LLC, Perum Peruri, Telkom Indonesia, Narasi TV, and Weekend Inc.",
 };
 
 export default function RootLayout({ children }) {
