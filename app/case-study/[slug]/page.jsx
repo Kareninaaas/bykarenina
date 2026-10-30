@@ -36,6 +36,18 @@ export default async function CaseStudyPage({ params }) {
               </div>
             ))}
           </div>
+
+          {/* Project Hero Mockup Image */}
+          {project.image && (
+            <div className="case-hero-image-wrap">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={project.image}
+                alt={`${project.title} interface preview`}
+                className="case-hero-image"
+              />
+            </div>
+          )}
         </div>
 
         {/* Section Cards */}

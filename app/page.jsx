@@ -80,15 +80,31 @@ export default function Home() {
       pw = Math.min(vw * 0.85, 440);
       ph = clamp(vh * 0.6, 340, 560);
     } else {
-      // Desktop: Substantially larger panel presence
-      if (vw >= 1440) {
+      // Check for Tablet / iPad (e.g. iPad Pro 1032x1376 in portrait or landscape tablet)
+      // Any screen where height > width (portrait tablet), or width <= 1080px
+      const isTablet = (vw <= 1080) || (vh > vw && vw <= 1200);
+
+      if (isTablet) {
+        // Enforce true 3:4 ratio: pw = ph * 0.75 (or ph = pw * 1.33)
+        // Cap the height so it doesn't tower over portrait tablets
+        ph = clamp(vh * 0.58, 480, 680);
+        pw = Math.round(ph * 0.75); // exact 3:4 ratio
+
+        // Ensure width is well proportioned to viewport
+        if (pw > vw * 0.44) {
+          pw = Math.round(vw * 0.42);
+          ph = Math.round(pw * (4 / 3));
+        }
+      } else if (vw >= 1440) {
         pw = clamp(vw * 0.28, 380, 480);
+        ph = clamp(vh * 0.82, 540, 720);
       } else if (vw >= 1100) {
         pw = clamp(vw * 0.30, 340, 420);
+        ph = clamp(vh * 0.82, 540, 720);
       } else {
         pw = clamp(vw * 0.34, 320, 380);
+        ph = clamp(vh * 0.82, 540, 720);
       }
-      ph = clamp(vh * 0.82, 540, 720);
     }
 
     if (sceneRef.current) {
@@ -120,7 +136,7 @@ export default function Home() {
       const { vw, vh, pw, ph, isMobile } = dims;
       const hinges = hingeNodesRef.current;
       const cards = cardsRef.current;
-      const N = 8;
+      const N = 9;
 
       let rootPos = 0;
       let activeIdx = 0;
@@ -143,7 +159,7 @@ export default function Home() {
       }
 
       // Compute and apply angles to each nested hinge node
-      for (let h = 0; h < 7; h++) {
+      for (let h = 0; h < 8; h++) {
         const node = hinges[h];
         if (!node) continue;
 
@@ -275,17 +291,17 @@ export default function Home() {
     };
   }, [springProgress, getDimensions]);
 
-  // Map panel index to its corresponding case study route
+  // Map panel index to its corresponding case study route (disabled for now)
   const caseStudyRoutes = {
-    1: "/case-study/quranic-gamification",
-    2: "/case-study/saltmarsh-press",
-    3: "/case-study/tidal-ledger",
-    4: "/case-study/fieldnotes-grotesk",
+    // 1: "/case-study/quranic-on-the-go",
+    // 2: "/case-study/quranic-gamification",
+    // 3: "/case-study/todoima",
+    // 4: "/case-study/serina-ai",
   };
 
   // Click on any panel:
-  // - If it's a case study panel (idx 1..4) and already in view/active, navigate directly to its detail page.
-  // - If it's not active or folded, smoothly scroll to bring it to center first.
+  // - Smoothly scroll to bring it to center.
+  // - Case study page navigation is temporarily disabled.
   const handlePanelClick = (idx) => {
     if (caseStudyRoutes[idx] && activeIdxRef.current === idx) {
       router.push(caseStudyRoutes[idx]);
@@ -293,7 +309,7 @@ export default function Home() {
     }
 
     if (!containerRef.current) return;
-    const targetP = idx === 0 ? 0 : P_UNFOLD_END + (idx / 7) * (1 - P_UNFOLD_END);
+    const targetP = idx === 0 ? 0 : P_UNFOLD_END + (idx / 8) * (1 - P_UNFOLD_END);
     const maxScroll = containerRef.current.scrollHeight - window.innerHeight;
     window.scrollTo({
       top: targetP * maxScroll,
@@ -310,13 +326,13 @@ export default function Home() {
         handlePanelClick(1);
         break;
       case "archive":
-        handlePanelClick(4);
-        break;
-      case "about":
         handlePanelClick(5);
         break;
+      case "about":
+        handlePanelClick(6);
+        break;
       case "contact":
-        handlePanelClick(7);
+        handlePanelClick(8);
         break;
       default:
         handlePanelClick(0);
@@ -334,8 +350,8 @@ export default function Home() {
       if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown") {
         e.preventDefault();
         let nextP = 1;
-        for (let i = 0; i < 8; i++) {
-          const stop = i === 0 ? P_UNFOLD_END : P_UNFOLD_END + (i / 7) * (1 - P_UNFOLD_END);
+        for (let i = 0; i < 9; i++) {
+          const stop = i === 0 ? P_UNFOLD_END : P_UNFOLD_END + (i / 8) * (1 - P_UNFOLD_END);
           if (stop > currentP + 0.02) {
             nextP = stop;
             break;
@@ -345,8 +361,8 @@ export default function Home() {
       } else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp") {
         e.preventDefault();
         let prevP = 0;
-        for (let i = 7; i >= 0; i--) {
-          const stop = i === 0 ? 0 : P_UNFOLD_END + (i / 7) * (1 - P_UNFOLD_END);
+        for (let i = 8; i >= 0; i--) {
+          const stop = i === 0 ? 0 : P_UNFOLD_END + (i / 8) * (1 - P_UNFOLD_END);
           if (stop < currentP - 0.02) {
             prevP = stop;
             break;
@@ -377,7 +393,7 @@ export default function Home() {
           className="stage"
           ref={stageRef}
           tabIndex={0}
-          aria-label="8-panel leporello zine. Scroll to unfold it."
+          aria-label="9-panel leporello zine. Scroll to unfold it."
         >
           <div className="scene" ref={sceneRef}>
             <div className="zine" ref={zineRef}>
@@ -399,8 +415,9 @@ export default function Home() {
                   <div className="inner">
                     <h1>Karenina</h1>
                     <p className="sub">
-                      Jakarta-based product designer. My work focuses on gamification, strategic design, and behavior design.
+                      Jakarta-based product designer. My work focuses on strategic and behavior design.
                     </p>
+                    <p>Tools: [Figma] [Antigravity] [Adobe] [Webflow] [Maze] [Jitter] [HTML/CSS] [Next.js] [React.js]</p>
                     <div className="cover-image-wrap">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -412,7 +429,7 @@ export default function Home() {
                   </div>
                   <div className="folio">
                     <span>Hello</span>
-                    <span>01 / 08</span>
+                    <span>01 / 09</span>
                   </div>
                 </article>
 
@@ -424,17 +441,17 @@ export default function Home() {
                   <article
                     className="panel-card tint"
                     ref={(el) => (cardsRef.current[1] = el)}
-                    aria-label="Case 01, Quranic Speaker Mode"
+                    aria-label="Case 01, Quranic On-The-Go"
                     onClick={() => handlePanelClick(1)}
                   >
                     <div className="inner">
-                      <h2>Quranic Speaker Mode</h2>
-                      <p className="muted">Designed to separate listeners from reciters, reducing mic disruptions and creating a smoother group recitation experience.</p>
+                      <h2>Quranic On-The-Go</h2>
+                      <p className="muted">Designed to help learners keep up with vocabulary practice anytime and anywhere.</p>
                       <div className="mock mock--image">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src="/saltmarsh-mockup.png"
-                          alt="Quranic Speaker Mode interface showing speaker and audience audio room"
+                          alt="Quranic On-The-Go audio recitation and voice room interface"
                           className="mock-image"
                         />
                       </div>
@@ -446,7 +463,7 @@ export default function Home() {
                     </div>
                     <div className="folio">
                       <span>Work 1: Voice Chat</span>
-                      <span>02 / 08</span>
+                      <span>02 / 09</span>
                     </div>
                   </article>
 
@@ -480,7 +497,7 @@ export default function Home() {
                       </div>
                       <div className="folio">
                         <span>Work 2: Gamification</span>
-                        <span>03 / 08</span>
+                        <span>03 / 09</span>
                       </div>
                     </article>
 
@@ -515,7 +532,7 @@ export default function Home() {
                         </div>
                         <div className="folio">
                           <span>Work 3: Dashboard</span>
-                          <span>04 / 08</span>
+                          <span>04 / 09</span>
                         </div>
                       </article>
 
@@ -537,8 +554,8 @@ export default function Home() {
                             <div className="mock mock--image">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
-                                src="/serina-mockup.png"
-                                alt="SERINA AI mobile app interface showing the AI assistant dashboard for customer service"
+                                src="/bantuan-mockup.png"
+                                alt="Indihome customer support assistance interface on mobile screen"
                                 className="mock-image"
                               />
                             </div>
@@ -550,204 +567,261 @@ export default function Home() {
                           </div>
                           <div className="folio">
                             <span>Work 4: Customer Support</span>
-                            <span>05 / 08</span>
+                            <span>05 / 09</span>
                           </div>
                         </article>
 
-                        {/* --- HINGE 5 -> PANEL 6: ABOUT --- */}
+                        {/* --- HINGE 5 -> PANEL 6: OTHER DESIGN WORKS --- */}
                         <div
                           className="panel-node"
                           ref={(el) => (hingeNodesRef.current[4] = el)}
                         >
                           <article
-                            className="panel-card about-card"
+                            className="panel-card"
                             ref={(el) => (cardsRef.current[5] = el)}
-                            aria-label="About"
+                            aria-label="Other Design Works"
                             onClick={() => handlePanelClick(5)}
                           >
-                            <div className="about-hero">
-                              <h2>“What if we tried something different?”</h2>
-                              <p className="lede">
-                                It’s the question I’ve kept asking myself throughout five years of designing.
-                              </p>
-                            </div>
+                            <div className="inner works-archive-inner">
 
-                            <div className="about-bottom-stack">
-                              <div className="brands-marquee-wrap">
-                                <span className="brands-marquee-label">Clients & Brands</span>
-                                <div className="brands-marquee" aria-label="Brand partners carousel">
-                                  <div className="brands-track">
-                                    {[
-                                      "01.png", "02.png", "03.png", "04.png", "05.png",
-                                      "07.png", "08.png", "09.png", "11.png", "12.png",
-                                      "13.png", "14.png", "15.png", "16.png", "17.png"
-                                    ].concat([
-                                      "01.png", "02.png", "03.png", "04.png", "05.png",
-                                      "07.png", "08.png", "09.png", "11.png", "12.png",
-                                      "13.png", "14.png", "15.png", "16.png", "17.png"
-                                    ]).map((file, i) => (
-                                      <div key={i} className="brand-logo-item">
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img
-                                          src={`/brands/${file}`}
-                                          alt={`Client brand ${file.replace('.png', '')}`}
-                                          className="brand-logo-img"
-                                          loading="lazy"
-                                        />
-                                      </div>
-                                    ))}
-                                  </div>
+                              <div className="works-archive-container">
+                                <div className="works-archive-header">
+                                  <div className="col-date">YEAR</div>
+                                  <div className="col-name">NAME</div>
+                                  <div className="col-cat">CATEGORY</div>
+                                </div>
+
+                                <div className="works-archive-list">
+                                  {[
+                                    { date: "2026", name: "Temu Karsa", cat: "Legal Consultant", href: "https://www.temukarsa.com/" },
+                                    { date: "2025", name: "Jarit", cat: "Fashion", href: "#" },
+                                    { date: "2025", name: "Karacitra Indonesia", cat: "Cultural Publishing", href: "https://www.karacitra.id/" },
+                                    { date: "2024", name: "Ros Pesona Alam", cat: "Landscaping Service", href: "https://www.rospesonaalam.co.id/" },
+                                    { date: "2024", name: "Sericomplongan", cat: "Culture Documentary", href: "#" },
+                                    { date: "2024", name: "Emteka", cat: "Educational Technology", href: "https://www.emteka.id/" },
+                                    { date: "2022", name: "Narasi Academy", cat: "News & Media", href: "https://narasi.tv/academy" },
+                                  ].map((item, idx) => (
+                                    <a
+                                      key={idx}
+                                      href={item.href}
+                                      target={item.href && item.href !== "#" ? "_blank" : undefined}
+                                      rel={item.href && item.href !== "#" ? "noopener noreferrer" : undefined}
+                                      className="works-archive-row"
+                                      onClick={(e) => {
+                                        // Stop click bubbling to accordion panel
+                                        e.stopPropagation();
+                                        if (!item.href || item.href === "#") {
+                                          e.preventDefault();
+                                        }
+                                      }}
+                                    >
+                                      <span className="col-date">{item.date}</span>
+                                      <span className="col-name">{item.name}</span>
+                                      <span className="col-cat">{item.cat}</span>
+                                    </a>
+                                  ))}
                                 </div>
                               </div>
-
-                              <div className="folio">
-                                <span>About</span>
-                                <span>06 / 08</span>
-                              </div>
+                            </div>
+                            <div className="folio">
+                              <span>Other Design Works</span>
+                              <span>06 / 09</span>
                             </div>
                           </article>
 
-                          {/* --- HINGE 6 -> PANEL 7: EXPERIENCE --- */}
+                          {/* --- HINGE 6 -> PANEL 7: ABOUT --- */}
                           <div
                             className="panel-node"
                             ref={(el) => (hingeNodesRef.current[5] = el)}
                           >
                             <article
-                              className="panel-card tint"
+                              className="panel-card about-card"
                               ref={(el) => (cardsRef.current[6] = el)}
-                              aria-label="Work Experience"
+                              aria-label="About"
                               onClick={() => handlePanelClick(6)}
                             >
-                              <div className="inner">
-
-                                <ol className="exp-list">
-                                  <li className="exp-item">
-                                    <div className="exp-role">
-                                      <b>UX Designer</b>
-                                      <small>BusyPeople LLC · WA, Seattle</small>
-                                    </div>
-                                    <em className="exp-date">2024 – Now</em>
-                                  </li>
-                                  <li className="exp-item">
-                                    <div className="exp-role">
-                                      <b>Technical Writer</b>
-                                      <small>Perum Peruri · Jakarta</small>
-                                    </div>
-                                    <em className="exp-date">2025 – 2026</em>
-                                  </li>
-                                  <li className="exp-item">
-                                    <div className="exp-role">
-                                      <b>UI/UX Designer</b>
-                                      <small>Telkom Indonesia · Jakarta</small>
-                                    </div>
-                                    <em className="exp-date">2022 – 2023</em>
-                                  </li>
-                                  <li className="exp-item">
-                                    <div className="exp-role">
-                                      <b>UI/UX Designer</b>
-                                      <small>Narasi TV · Jakarta</small>
-                                    </div>
-                                    <em className="exp-date">2021</em>
-                                  </li>
-                                  <li className="exp-item">
-                                    <div className="exp-role">
-                                      <b>UI/UX Designer</b>
-                                      <small>Weekend Inc · Jakarta</small>
-                                    </div>
-                                    <em className="exp-date">2021</em>
-                                  </li>
-                                </ol>
+                              <div className="about-hero">
+                                <h2>“What if we tried something different?”</h2>
+                                <p className="lede">
+                                  It’s the question I’ve kept asking myself throughout five years of designing.
+                                </p>
                               </div>
-                              <div className="folio">
-                                <span>Experience</span>
-                                <span>07 / 08</span>
+
+                              <div className="about-bottom-stack">
+                                <div className="brands-marquee-wrap">
+                                  <span className="brands-marquee-label">Clients & Brands</span>
+                                  <div className="brands-marquee" aria-label="Brand partners carousel">
+                                    <div className="brands-track">
+                                      {[
+                                        "01.png", "02.png", "03.png", "04.png", "05.png",
+                                        "07.png", "08.png", "09.png", "11.png", "12.png",
+                                        "13.png", "14.png", "15.png", "16.png", "17.png"
+                                      ].concat([
+                                        "01.png", "02.png", "03.png", "04.png", "05.png",
+                                        "07.png", "08.png", "09.png", "11.png", "12.png",
+                                        "13.png", "14.png", "15.png", "16.png", "17.png"
+                                      ]).map((file, i) => (
+                                        <div key={i} className="brand-logo-item">
+                                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                                          <img
+                                            src={`/brands/${file}`}
+                                            alt={`Client brand ${file.replace('.png', '')}`}
+                                            className="brand-logo-img"
+                                            loading="lazy"
+                                          />
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="folio">
+                                  <span>About</span>
+                                  <span>07 / 09</span>
+                                </div>
                               </div>
                             </article>
 
-                            {/* --- HINGE 7 -> PANEL 8: CONTACT --- */}
+                            {/* --- HINGE 7 -> PANEL 8: EXPERIENCE --- */}
                             <div
                               className="panel-node"
                               ref={(el) => (hingeNodesRef.current[6] = el)}
                             >
                               <article
-                                className="panel-card blue contact-panel"
+                                className="panel-card tint"
                                 ref={(el) => (cardsRef.current[7] = el)}
-                                aria-label="Contact"
+                                aria-label="Work Experience"
                                 onClick={() => handlePanelClick(7)}
                               >
                                 <div className="inner">
-                                  <span className="eyebrow">Contact</span>
-                                  <h2>Got a project in mind?</h2>
-                                  <p className="lede">Let me know what you are making and when it has to exist.</p>
-                                  <div className="mail" id="mail" ref={mailRef}>
-                                    kareninaaas@gmail.com
-                                  </div>
-                                  <div className="contact-actions">
-                                    <button className="copy" id="copy" type="button" onClick={handleCopy}>
-                                      Copy address
-                                    </button>
-                                    <a
-                                      href="https://drive.google.com/file/d/1ry7YjTKziIDcmBb_cTBZ_dn2MMILAD8f/view"
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="btn-resume"
-                                      onClick={(e) => e.stopPropagation()}
-                                    >
-                                      Resume
-                                    </a>
-                                  </div>
-                                  <p
-                                    id="copyNote"
-                                    aria-live="polite"
-                                    style={{
-                                      font: "400 11px/1.4 var(--f-mono)",
-                                      minHeight: "1.4em",
-                                    }}
-                                  >
-                                    {copyNote}
-                                  </p>
+
+                                  <ol className="exp-list">
+                                    <li className="exp-item">
+                                      <div className="exp-role">
+                                        <b>UX Designer</b>
+                                        <small>BusyPeople LLC · WA, Seattle</small>
+                                      </div>
+                                      <em className="exp-date">2024 – Now</em>
+                                    </li>
+                                    <li className="exp-item">
+                                      <div className="exp-role">
+                                        <b>Technical Writer</b>
+                                        <small>Perum Peruri · Jakarta</small>
+                                      </div>
+                                      <em className="exp-date">2025 – 2026</em>
+                                    </li>
+                                    <li className="exp-item">
+                                      <div className="exp-role">
+                                        <b>UI/UX Designer</b>
+                                        <small>Telkom Indonesia · Jakarta</small>
+                                      </div>
+                                      <em className="exp-date">2022 – 2023</em>
+                                    </li>
+                                    <li className="exp-item">
+                                      <div className="exp-role">
+                                        <b>UI/UX Designer</b>
+                                        <small>Narasi TV · Jakarta</small>
+                                      </div>
+                                      <em className="exp-date">2021</em>
+                                    </li>
+                                    <li className="exp-item">
+                                      <div className="exp-role">
+                                        <b>UI/UX Designer</b>
+                                        <small>Weekend Inc · Jakarta</small>
+                                      </div>
+                                      <em className="exp-date">2021</em>
+                                    </li>
+                                  </ol>
                                 </div>
-                                <div className="folio folio--contact">
-                                  <div className="folio-socials">
-                                    <a
-                                      href="https://www.linkedin.com/in/karenina-santikaputri/"
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      aria-label="LinkedIn"
-                                      className="folio-social-link"
-                                      onClick={(e) => e.stopPropagation()}
-                                    >
-                                      {/* LinkedIn */}
-                                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true">
-                                        <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-                                      </svg>
-                                    </a>
-                                    <a
-                                      href="https://www.behance.net/kareninasp"
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      aria-label="Behance"
-                                      className="folio-social-link"
-                                      onClick={(e) => e.stopPropagation()}
-                                    >
-                                      {/* Behance */}
-                                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true">
-                                        <path d="M22 7h-7V5h7v2zm1.726 10c-.442 1.297-2.029 3-5.101 3-3.074 0-5.564-1.729-5.564-5.675 0-3.91 2.325-5.92 5.466-5.92 3.082 0 4.964 1.782 5.375 4.426.078.506.109 1.188.095 2.14H15.97c.13 1.2.836 1.9 2.111 1.9.736 0 1.332-.461.64-.857h3.644zm-9.76-7.34c-.427 1.13-.428 2.346-.428 2.346H19.4s-.06-1.171-.524-2.346c-.35-.883-1.011-1.443-1.99-1.443-.979 0-1.68.56-1.92 1.443zM0 5h8.5C11.308 5 13 6.5 13 9c0 2-1.315 3.088-2.5 3.5C12 12.9 13 14.236 13 16c0 2.748-2.252 5-6 5H0V5zm3.5 6.5h4.5c.828 0 1.5-.672 1.5-1.5S8.828 9 8 9H3.5v2.5zm0 6h5c.828 0 1.5-.672 1.5-1.5S9.328 14.5 8.5 14.5H3.5V17.5z" />
-                                      </svg>
-                                    </a>
-                                  </div>
-                                  <span>08 / 08</span>
+                                <div className="folio">
+                                  <span>Experience</span>
+                                  <span>08 / 09</span>
                                 </div>
                               </article>
-                            </div>
 
+                              {/* --- HINGE 8 -> PANEL 9: CONTACT --- */}
+                              <div
+                                className="panel-node"
+                                ref={(el) => (hingeNodesRef.current[7] = el)}
+                              >
+                                <article
+                                  className="panel-card blue contact-panel"
+                                  ref={(el) => (cardsRef.current[8] = el)}
+                                  aria-label="Contact"
+                                  onClick={() => handlePanelClick(8)}
+                                >
+                                  <div className="inner">
+                                    <span className="eyebrow">Contact</span>
+                                    <h2>Got a project in mind?</h2>
+                                    <p className="lede">Let me know what you are making and when it has to exist.</p>
+                                    <div className="mail" id="mail" ref={mailRef}>
+                                      kareninaaas@gmail.com
+                                    </div>
+                                    <div className="contact-actions">
+                                      <button className="copy" id="copy" type="button" onClick={handleCopy}>
+                                        Copy address
+                                      </button>
+                                      <a
+                                        href="https://drive.google.com/file/d/1ry7YjTKziIDcmBb_cTBZ_dn2MMILAD8f/view"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="btn-resume"
+                                        onClick={(e) => e.stopPropagation()}
+                                      >
+                                        Resume
+                                      </a>
+                                    </div>
+                                    <p
+                                      id="copyNote"
+                                      aria-live="polite"
+                                      style={{
+                                        font: "400 11px/1.4 var(--f-mono)",
+                                        minHeight: "1.4em",
+                                      }}
+                                    >
+                                      {copyNote}
+                                    </p>
+                                  </div>
+                                  <div className="folio folio--contact">
+                                    <div className="folio-socials">
+                                      <a
+                                        href="https://www.linkedin.com/in/karenina-santikaputri/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label="LinkedIn"
+                                        className="folio-social-link"
+                                        onClick={(e) => e.stopPropagation()}
+                                      >
+                                        {/* LinkedIn */}
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true">
+                                          <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+                                        </svg>
+                                      </a>
+                                      <a
+                                        href="https://www.behance.net/kareninasp"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label="Behance"
+                                        className="folio-social-link"
+                                        onClick={(e) => e.stopPropagation()}
+                                      >
+                                        {/* Behance */}
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20" aria-hidden="true">
+                                          <path d="M22 7h-7V5h7v2zm1.726 10c-.442 1.297-2.029 3-5.101 3-3.074 0-5.564-1.729-5.564-5.675 0-3.91 2.325-5.92 5.466-5.92 3.082 0 4.964 1.782 5.375 4.426.078.506.109 1.188.095 2.14H15.97c.13 1.2.836 1.9 2.111 1.9.736 0 1.332-.461.64-.857h3.644zm-9.76-7.34c-.427 1.13-.428 2.346-.428 2.346H19.4s-.06-1.171-.524-2.346c-.35-.883-1.011-1.443-1.99-1.443-.979 0-1.68.56-1.92 1.443zM0 5h8.5C11.308 5 13 6.5 13 9c0 2-1.315 3.088-2.5 3.5C12 12.9 13 14.236 13 16c0 2.748-2.252 5-6 5H0V5zm3.5 6.5h4.5c.828 0 1.5-.672 1.5-1.5S8.828 9 8 9H3.5v2.5zm0 6h5c.828 0 1.5-.672 1.5-1.5S9.328 14.5 8.5 14.5H3.5V17.5z" />
+                                        </svg>
+                                      </a>
+                                    </div>
+                                    <span>09 / 09</span>
+                                  </div>
+                                </article>
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
-
               </div>
 
             </div>

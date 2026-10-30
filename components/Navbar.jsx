@@ -67,10 +67,8 @@ export default function Navbar({ onNavigate }) {
               <li>
                 <button
                   type="button"
-                  className="nav-link is-disabled"
-                  disabled
-                  aria-disabled="true"
-                  title="Coming soon"
+                  className="nav-link"
+                  onClick={() => handleLinkClick("archive")}
                 >
                   Archive
                 </button>
@@ -130,10 +128,8 @@ export default function Navbar({ onNavigate }) {
             <span className="mobile-menu-sep">,</span>
             <button
               type="button"
-              className="mobile-menu-item is-disabled"
-              disabled
-              aria-disabled="true"
-              title="Coming soon"
+              className="mobile-menu-item"
+              onClick={() => handleLinkClick("archive")}
             >
               Archive
             </button>
