@@ -462,7 +462,7 @@ export default function Home() {
                       </div>
                     </div>
                     <div className="folio">
-                      <span>Work 1: Voice Chat</span>
+                      <span>Work 1: Language Learning</span>
                       <span>02 / 09</span>
                     </div>
                   </article>
