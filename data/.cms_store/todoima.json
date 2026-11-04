@@ -1,0 +1,44 @@
+{
+  "slug": "todoima",
+  "thumbnailUrl": "/todoima-mockup.png",
+  "heroImageUrl": "/todoima-mockup.png",
+  "client": {
+    "name": "Todoima"
+  },
+  "overline": "Productivity · Web Application",
+  "title": "Todoima: Task Management",
+  "sections": [
+    {
+      "id": "role-timeline",
+      "title": "Role & Timeline",
+      "markdown": "### Role\n\nProduct and UI/UX Designer. I shaped the information architecture, the web dashboard, and the design system that connects a task list to a day that can actually be followed.\n\n### Timeline\n\n**Duration:** 10 weeks\n\n**Deliverables:** Information architecture, web dashboard, and design system."
+    },
+    {
+      "id": "problem",
+      "title": "Problem Statement & Background",
+      "markdown": "### Problem statement\n\nTask managers collect backlogs. They rarely help someone decide when a task will be done. Users described guilt as the list grew, and they could not protect uninterrupted time between meetings.\n\n### Background\n\nTodoima sits between a dump list and a calendar. The job is to turn intention into a scheduled block, and to show which parts of the day actually produce focus."
+    },
+    {
+      "id": "approach",
+      "title": "Design Approach",
+      "markdown": "A task that is not on the day is still a wish.\n\n### Timeboxing\n\nTasks drop into 30-to-60 minute focus blocks. The plan is the day, not an infinite column.\n\n### Built-in rest\n\nBreaks are part of the schedule. Stamina is treated as a constraint, not a personal failing.\n\n### Information architecture\n\nThe day is one timeline. Capture, scheduling, and the weekly read of focus patterns stay in separate layers so the morning view is not a report."
+    },
+    {
+      "id": "solution",
+      "title": "Design Solution",
+      "markdown": "The dashboard is a day you can drag into shape, then a week you can learn from.\n\n![Todoima task management dashboard](/todoima-mockup.png)\n\n### Daily timeline\n\nDrag a task onto a focus block. The block is the commitment. Unscheduled work stays out of the way until it has a time.\n\n### Focus timer\n\nAn ambient countdown is tied to the block in progress, so the schedule and the session are the same object.\n\n### Weekly patterns\n\nCompleted sessions feed a weekly view of when output is highest, which is the input for planning the next week."
+    },
+    {
+      "id": "outcome",
+      "title": "Outcome",
+      "markdown": "Planned tasks completed each week rose by 42%. Unfinished backlog shrank by 55%.\n\nPeople described the daily timeline as the part that made the tool usable: one place to see what the day actually holds."
+    },
+    {
+      "id": "learning",
+      "title": "Learning",
+      "markdown": "A longer list does not create focus. Putting the task on a clock, and leaving room to stop, is what made the plan survivable."
+    }
+  ],
+  "clickable": false,
+  "summary": "Identify personal productivity patterns and help users build focus and consistency through data-driven insights."
+}

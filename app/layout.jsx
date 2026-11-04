@@ -1,4 +1,5 @@
 import { IBM_Plex_Mono } from "next/font/google";
+import FirebaseAnalytics from "@/components/FirebaseAnalytics";
 import "./globals.css";
 
 const ibmPlexMono = IBM_Plex_Mono({
@@ -16,7 +17,10 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={ibmPlexMono.variable}>
-      <body>{children}</body>
+      <body>
+        <FirebaseAnalytics />
+        {children}
+      </body>
     </html>
   );
 }

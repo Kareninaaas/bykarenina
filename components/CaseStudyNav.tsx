@@ -2,13 +2,18 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import type { CaseStudySection } from "@/types/case-study";
 
-export default function CaseStudyNav({ sections }) {
+interface CaseStudyNavProps {
+  sections: Array<CaseStudySection | { id: string; title: string; indicator?: string }>;
+}
+
+export default function CaseStudyNav({ sections = [] }: CaseStudyNavProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   // Close when pressing Escape
   useEffect(() => {
-    const handleKeyDown = (e) => {
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
         setIsOpen(false);
       }
@@ -17,7 +22,7 @@ export default function CaseStudyNav({ sections }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
-  const handleItemClick = (e, targetId) => {
+  const handleItemClick = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
     e.preventDefault();
     setIsOpen(false);
     const targetElement = document.getElementById(targetId);
@@ -62,14 +67,16 @@ export default function CaseStudyNav({ sections }) {
         <div className="case-toc-drawer-inner">
           <span className="case-toc-drawer-label">Table of Contents</span>
           <nav className="case-toc-drawer-nav" aria-label="Sections navigation">
-            {sections.map((sec) => (
+            {sections.map((sec, idx) => (
               <a
-                key={sec.id}
+                key={sec.id || idx}
                 href={`#${sec.id}`}
                 className="case-toc-drawer-item"
                 onClick={(e) => handleItemClick(e, sec.id)}
               >
-                <span className="case-toc-drawer-indicator">{sec.indicator}</span>
+                <span className="case-toc-drawer-indicator">
+                  {"indicator" in sec && sec.indicator ? sec.indicator : String(idx + 1).padStart(2, "0")}
+                </span>
                 <span className="case-toc-drawer-title">{sec.title}</span>
               </a>
             ))}
@@ -88,4 +95,3 @@ export default function CaseStudyNav({ sections }) {
     </>
   );
 }
-

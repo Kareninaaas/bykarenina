@@ -1,0 +1,281 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import type { CaseStudy } from "@/types/case-study";
+
+interface CMSCaseStudyTableProps {
+  initialStudies: CaseStudy[];
+}
+
+export default function CMSCaseStudyTable({ initialStudies }: CMSCaseStudyTableProps) {
+  const [studies, setStudies] = useState<CaseStudy[]>(initialStudies);
+  const [togglingKey, setTogglingKey] = useState<string | null>(null);
+
+  const handleToggle = async (slug: string, field: "active" | "clickable", currentValue: boolean) => {
+    const nextValue = !currentValue;
+    const key = `${slug}-${field}`;
+    setTogglingKey(key);
+
+    // Optimistic update
+    setStudies((prev) =>
+      prev.map((s) => (s.slug === slug ? { ...s, [field]: nextValue } : s))
+    );
+
+    try {
+      const res = await fetch("/api/cms/toggle-setting", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, field, value: nextValue }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to update setting");
+      }
+    } catch (err) {
+      console.error(err);
+      // Revert optimistic update
+      setStudies((prev) =>
+        prev.map((s) => (s.slug === slug ? { ...s, [field]: currentValue } : s))
+      );
+      alert(`Gagal mengubah status ${field}. Silakan coba lagi.`);
+    } finally {
+      setTogglingKey(null);
+    }
+  };
+
+  const activeCount = studies.filter((s) => s.active !== false).length;
+  const clickableCount = studies.filter((s) => s.clickable !== false).length;
+
+  return (
+    <div className="space-y-8">
+      {/* Metrics / Status Overview */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-black/8 bg-white p-5 shadow-xs">
+          <div className="text-xs font-medium uppercase tracking-wider text-neutral-400">
+            Total Case Studies
+          </div>
+          <div className="mt-2 text-2xl font-bold tracking-tight text-neutral-900">
+            {studies.length}
+          </div>
+          <div className="mt-1 text-xs text-neutral-500">All available in directory</div>
+        </div>
+
+        <div className="rounded-xl border border-black/8 bg-white p-5 shadow-xs">
+          <div className="text-xs font-medium uppercase tracking-wider text-neutral-400">
+            Landing Page Status
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-2xl font-bold tracking-tight text-emerald-600">
+              {activeCount} Active
+            </span>
+            <span className="text-xs text-neutral-400">/</span>
+            <span className="text-sm font-semibold text-blue-600">
+              {clickableCount} Clickable
+            </span>
+          </div>
+          <div className="mt-1 text-xs text-neutral-500">
+            Controls display & click navigation
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-black/8 bg-white p-5 shadow-xs">
+          <div className="text-xs font-medium uppercase tracking-wider text-neutral-400">
+            Overview Mode
+          </div>
+          <div className="mt-2 text-2xl font-bold tracking-tight text-neutral-900">
+            {activeCount - clickableCount > 0 ? `${activeCount - clickableCount} Teaser-only` : "All Interactive"}
+          </div>
+          <div className="mt-1 text-xs text-neutral-500">Non-clickable shows overview without opening detail</div>
+        </div>
+      </div>
+
+      {/* Case Studies Table / Editorial List */}
+      <div className="overflow-hidden rounded-xl border border-black/8 bg-white shadow-xs">
+        <div className="border-b border-black/6 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+          <h2 className="text-sm font-semibold tracking-tight text-neutral-900">
+            All Case Studies
+          </h2>
+          <span className="text-xs text-neutral-500">
+            <strong>Active:</strong> tampil di landing page &nbsp;|&nbsp; <strong>Clickable:</strong> dapat diklik untuk buka detail
+          </span>
+        </div>
+
+        <div className="divide-y divide-black/6">
+          {studies.map((item) => {
+            const isActive = item.active !== false; // defaults to true
+            const isClickable = item.clickable !== false; // defaults to true
+            const isTogglingActive = togglingKey === `${item.slug}-active`;
+            const isTogglingClickable = togglingKey === `${item.slug}-clickable`;
+
+            return (
+              <div
+                key={item.slug}
+                className="flex flex-col gap-4 p-6 transition-colors hover:bg-neutral-50/75 md:flex-row md:items-center md:justify-between"
+              >
+                {/* Left Details */}
+                <div className="flex items-start gap-4">
+                  <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border border-black/10 bg-[#F6F6F6]">
+                    {item.heroImageUrl || item.thumbnailUrl ? (
+                      <Image
+                        src={item.heroImageUrl || item.thumbnailUrl}
+                        alt={item.title}
+                        fill
+                        className="object-cover"
+                        sizes="96px"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-xs text-neutral-400">
+                        No Media
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                        {item.client?.name || "Client"}
+                      </span>
+                      <span className="text-neutral-300">•</span>
+                      <span className="text-xs font-medium text-neutral-500">
+                        {item.overline}
+                      </span>
+                      {!isClickable && (
+                        <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-700 border border-amber-200">
+                          Overview Only
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="text-base font-semibold tracking-tight text-neutral-900">
+                      {item.title}
+                    </h3>
+
+                    <div className="flex items-center gap-3 text-xs text-neutral-400">
+                      <span>
+                        Slug: <code className="font-mono text-neutral-600">{item.slug}</code>
+                      </span>
+                      <span>•</span>
+                      <span>{item.sections?.length || 0} modular sections</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Controls: Active Toggle, Clickable Toggle & Action Buttons */}
+                <div className="flex flex-wrap items-center gap-4 pt-2 md:pt-0">
+                  {/* Active / Inactive Switch */}
+                  <div className="flex items-center gap-2 pr-3 border-r border-neutral-200">
+                    <div className="flex flex-col items-end">
+                      <span className="text-[10px] font-medium text-neutral-400 uppercase tracking-wider">Visibility</span>
+                      <span
+                        className={`text-xs font-semibold ${
+                          isActive ? "text-emerald-700" : "text-neutral-400"
+                        }`}
+                      >
+                        {isActive ? "Active" : "Hidden"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={isActive}
+                      disabled={isTogglingActive}
+                      onClick={() => handleToggle(item.slug, "active", isActive)}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2 ${
+                        isActive ? "bg-emerald-600" : "bg-neutral-300"
+                      } ${isTogglingActive ? "opacity-50 cursor-not-allowed" : ""}`}
+                      title={isActive ? "Deactivate (Sembunyikan dari landing page)" : "Activate (Tampilkan di landing page)"}
+                    >
+                      <span className="sr-only">Toggle active status</span>
+                      <span
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                          isActive ? "translate-x-4" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Clickable / Non-Clickable Switch */}
+                  <div className="flex items-center gap-2 pr-3 border-r border-neutral-200">
+                    <div className="flex flex-col items-end">
+                      <span className="text-[10px] font-medium text-neutral-400 uppercase tracking-wider">Interaction</span>
+                      <span
+                        className={`text-xs font-semibold ${
+                          isClickable ? "text-blue-700" : "text-amber-700"
+                        }`}
+                      >
+                        {isClickable ? "Clickable" : "Teaser only"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={isClickable}
+                      disabled={isTogglingClickable}
+                      onClick={() => handleToggle(item.slug, "clickable", isClickable)}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2 ${
+                        isClickable ? "bg-blue-600" : "bg-neutral-300"
+                      } ${isTogglingClickable ? "opacity-50 cursor-not-allowed" : ""}`}
+                      title={isClickable ? "Ubah ke Non-clickable (hanya overview project di landing page)" : "Ubah ke Clickable (dapat diklik untuk melihat detail)"}
+                    >
+                      <span className="sr-only">Toggle clickable status</span>
+                      <span
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                          isClickable ? "translate-x-4" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/cms/${item.slug}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 shadow-2xs transition hover:border-black/30 hover:bg-neutral-50"
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                      </svg>
+                      <span>Edit</span>
+                    </Link>
+
+                    <Link
+                      href={`/case-study/${item.slug}`}
+                      target="_blank"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-transparent bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-200/80"
+                    >
+                      <span>Preview</span>
+                      <svg
+                        width="11"
+                        height="11"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M7 17l9.2-9.2M17 17V7H7" />
+                      </svg>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

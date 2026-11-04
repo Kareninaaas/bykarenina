@@ -1,0 +1,53 @@
+{
+  "slug": "quranic-on-the-go",
+  "thumbnailUrl": "/saltmarsh-mockup.png",
+  "heroImageUrl": "/uploads/quranic-on-the-go-hero-png-1793793837212.png",
+  "client": {
+    "name": "Quranic"
+  },
+  "overline": "Edtech · Language Learning",
+  "title": "Quranic On-The-Go",
+  "sections": [
+    {
+      "id": "role-timeline",
+      "title": "Role & Timeline",
+      "markdown": "<ul><li>Role: UI/UX Designer</li><li>Platform: IOS/Android</li><li>Timeline: 2-week cycle</li></ul><div><br></div>"
+    },
+    {
+      "id": "overview",
+      "title": "Overview",
+      "markdown": "On-the-Go Mode is a hands-free, audio-first review experience for Arabic vocabulary learners. It lets users review their flashcards during commutes and other activities without looking at their phone.<div><p><br></p></div>"
+    },
+    {
+      "id": "impact",
+      "title": "Impact",
+      "markdown": "<ul dir=\"ltr\"><li><strong>+16%</strong> in-app user retention (30-day window)</li>\n<li><strong>+87%</strong> free-to-premium conversion</li>\n<li>One of the most-loved features in the Quranic app, based on user feedback</li></ul><div><br></div>"
+    },
+    {
+      "id": "the-problem",
+      "title": "The Problem",
+      "markdown": "Active learners often have 30-60 minutes of idle time while commuting, but the app required them to look at the screen to review vocabulary. That isn’t safe while driving. As a result:<div><ul><li>Unreviewed flashcards kept piling up.</li>\n<li>Users felt overwhelmed and fatigued, which hurt their motivation to keep learning.</li></ul><div><b>Goal:&nbsp;</b>Let users keep reviewing vocabulary on the move, safely and without touching the screen.</div></div>"
+    },
+    {
+      "id": "design-challenges",
+      "title": "Design Challenges",
+      "markdown": "<ol dir=\"ltr\"><li><strong>Accessibility in motion.</strong> The mode is used while driving, but also while cooking, doing laundry, or exercising. Controls had to be easy to see and operate in each of these contexts.</li>\n<li><strong>Preventing accidental input.</strong> Movement causes unintended taps, and highly accessible controls (like large touch targets) make that worse. The challenge was balancing ease of access with protection against accidental actions.</li></ol>"
+    },
+    {
+      "id": "process",
+      "title": "Process",
+      "markdown": "<div class=\"media-embed-wrap align-center size-full\">\n              <img src=\"/uploads/flashcard-png-1793795901084.png\" alt=\"Case study visual\" class=\"rounded-xl object-contain bg-[#f5f5f5]\">\n            </div>\n            <p><br></p><strong>1. Studying the existing app.</strong> I reviewed the existing logic, design components, and user flows to define what was feasible within a two-week cycle.<div><strong>2. Benchmarking.</strong> I analyzed comparable apps to learn which patterns users already understand, so the feature would be easy to adopt.</div><div><strong>3. Prototyping.</strong> I built prototypes of the core flow and controls.</div><div><strong>4. Usability testing.</strong> Users completed a set of tasks while I gathered direct feedback. The feature performed well and matched user expectations.&nbsp;<img src=\"/uploads/ut-png-1793794276819.png\" alt=\"Case study visual\" class=\"my-3 w-full rounded-xl object-contain bg-[#f5f5f5]\">&nbsp;<strong style=\"color: lab(7.78201 -0.0000149012 0); font-size: 18px;\">User feedback from the community:</strong></div><div>\n<ul dir=\"ltr\">\n<li>Users appreciated being able to practice Arabic on the go.</li>\n<li>Some asked for a slower pace, such as repeating each word twice before moving on, so they could stay focused on the road.</li>\n<li>Others asked for clearer, louder audio.</li>\n<li>Many were eager for the release date.</li></ul></div>"
+    },
+    {
+      "id": "the-design",
+      "title": "The Design",
+      "markdown": "<p dir=\"ltr\">An automatic audio-playback experience built on each user’s own vocabulary list.</p><p dir=\"ltr\"><strong style=\"color: lab(7.78201 -0.0000149012 0); font-size: 18px;\">How it works</strong></p><h4><strong><strong>1. Onboarding</strong></strong></h4><h4><span style=\"font-weight: normal;\">First-time users see a short 3-screen walkthrough that introduces the feature before they start. Each screen covers one idea:</span></h4><ul><li><strong>Learn While You Move:</strong> explains the core value of reviewing words and hearing translations hands-free while commuting, driving, or busy.</li>\n<li><strong>Set Your Speed:</strong> shows how to adjust the pause between the Arabic word and its translation.</li>\n<li><strong>Choose Repetitions:</strong> shows how to set how many times each word plays to deepen memorization.</li></ul><div><div class=\"media-embed-wrap align-center size-full\">\n              <img src=\"/uploads/onboarding-png-1793795363179.png\" alt=\"Case study visual\" class=\"rounded-xl object-contain bg-[#f5f5f5]\"></div></div><h4><strong>2. Quick access</strong></h4><h4><span style=\"font-size: 12px; font-weight: normal;\">A large “On-the-Go Mode” button sits at the bottom of the flashcard screen.</span></h4><div><div class=\"media-embed-wrap align-center size-full\">\n              <br></div></div><h4><strong>3. Audio cycle</strong></h4><div>The app says the Arabic word, pauses for at least 3 seconds to give the user time to recall it, then says the translation in their native language.</div><div><h4><strong>4. Minimal interface</strong></h4></div><div>The screen shows the word in high contrast so it is readable at a glance, for example at a red light. The entire screen acts as one large play/pause button, which makes it easy to use without precise taps.<br><h4><strong>5. Background audio</strong></h4></div><div>Playback continues in the background and connects automatically to car Bluetooth or CarPlay.<br><strong>Word customization.</strong> Users choose which words play, filtered by word strength, Quran frequency, or starred words.<br><h3>Design Decisions</h3><div><div class=\"media-embed-wrap align-center size-full\">\n              <img src=\"/uploads/otg-png-1793795863759.png\" alt=\"Case study visual\" class=\"rounded-xl object-contain bg-[#f5f5f5]\"></div></div><div><ul dir=\"ltr\"><li><strong style=\"color: lab(15.204 0 0); font-size: 12px;\">Full-screen pause/play:</strong><span style=\"color: lab(15.204 0 0); font-size: 12px;\"> removes the need for precise taps.</span></li>\n<li><strong>High-contrast, minimal layout:</strong> supports quick glances and reduces distraction.</li>\n<li><strong>3-second pause:</strong> gives users time for active recall instead of passive listening.</li>\n<li><strong>Filters before playback:</strong> keeps controls out of the screen during use.</li></ul></div></div>"
+    },
+    {
+      "id": "learning",
+      "title": "Learning",
+      "markdown": "<p dir=\"ltr\"><strong>1. Design for context, not just for the screen.</strong><br>\nUsers weren’t only driving. They were cooking, doing laundry, and exercising. Designing for real-life situations rather than a single use case shaped every decision, from the full-screen pause/play to the high-contrast layout.</p>\n<p dir=\"ltr\"><strong>2. Accessibility and accident prevention pull in opposite directions.</strong><br>\nLarge, easy-to-hit controls make the mode usable in motion, but they also make accidental taps more likely. I learned to treat this as a trade-off to balance, not a problem to solve once. Keeping the controls minimal (one big pause/play area, with settings moved before playback) was how I handled it.</p>\n<p dir=\"ltr\"><strong>3. Real feedback reveals what prototypes can’t.</strong><br>\nUsability testing confirmed the core flow worked. Community feedback then surfaced things I hadn’t anticipated: some users wanted a slower pace so they could focus on the road, and others wanted clearer, louder audio. This led to the Speed and Repetition controls introduced in onboarding.</p>\n<p dir=\"ltr\"><strong>4. Audio-first design needs different thinking.</strong><br>\nWith little or no visual attention available, timing becomes the interface. Decisions like the 3-second pause for recall mattered as much as any visual element.</p>"
+    }
+  ],
+  "summary": "Designed to help learners keep up with vocabulary practice anytime and anywhere."
+}
