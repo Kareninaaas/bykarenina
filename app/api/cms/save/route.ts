@@ -17,19 +17,47 @@ async function ensureDir() {
 
 export async function POST(request: Request) {
   try {
-    const study: CaseStudy = await request.json();
+    let rawText: string;
+    try {
+      rawText = await request.text();
+    } catch (readErr: any) {
+      console.error("Failed to read save request stream:", readErr);
+      return NextResponse.json({ error: "Failed to read request body: " + readErr.message }, { status: 400 });
+    }
+
+    if (!rawText || rawText.trim() === "") {
+      return NextResponse.json({ error: "Empty request payload" }, { status: 400 });
+    }
+
+    let study: CaseStudy;
+    try {
+      study = JSON.parse(rawText);
+    } catch (parseErr: any) {
+      console.error("JSON parse error on save payload:", parseErr);
+      return NextResponse.json({ error: "Invalid JSON format: " + parseErr.message }, { status: 400 });
+    }
+
     if (!study || !study.slug) {
-      return NextResponse.json({ error: "Invalid case study payload" }, { status: 400 });
+      return NextResponse.json({ error: "Missing study slug in payload" }, { status: 400 });
+    }
+
+    // Sanitize slug to prevent path traversal
+    const safeSlug = study.slug.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    if (!safeSlug) {
+      return NextResponse.json({ error: "Invalid slug name" }, { status: 400 });
     }
 
     await ensureDir();
-    const filePath = path.join(CMS_STORAGE_DIR, `${study.slug}.json`);
+    const filePath = path.join(CMS_STORAGE_DIR, `${safeSlug}.json`);
     await fs.writeFile(filePath, JSON.stringify(study, null, 2), "utf8");
 
-    return NextResponse.json({ success: true, slug: study.slug });
+    return NextResponse.json({ success: true, slug: safeSlug });
   } catch (error: any) {
-    console.error("Save API error:", error);
-    return NextResponse.json({ error: error.message || "Failed to save" }, { status: 500 });
+    console.error("Save API unhandled error:", error);
+    return NextResponse.json(
+      { error: error?.message || "Internal server error while saving" },
+      { status: 500 }
+    );
   }
 }
 
