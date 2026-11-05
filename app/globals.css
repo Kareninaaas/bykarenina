@@ -34,6 +34,11 @@
   clear: both;
 }
 
+/* Hide delete button everywhere by default (specifically in public case study detail pages) */
+.media-delete-btn {
+  display: none !important;
+}
+
 /* Delete button — only shown inside the CMS rich-text editor on hover */
 .cms-editor-content .media-embed-wrap .media-delete-btn {
   display: none;

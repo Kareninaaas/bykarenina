@@ -19,21 +19,21 @@ export async function generateMetadata({
   params,
 }: CaseStudyPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const study = getCaseStudy(slug);
+  const study = await getCaseStudy(slug);
   if (!study) return {};
   return { title: `${study.title} | Karenina` };
 }
 
 export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
   const { slug } = await params;
-  const study = getCaseStudy(slug);
+  const study = await getCaseStudy(slug);
 
   if (!study) {
     notFound();
   }
 
   const { getAllCaseStudies } = await import("@/lib/cms-store");
-  const allStudies = getAllCaseStudies();
+  const allStudies = await getAllCaseStudies();
 
   return <CaseStudyArticle study={study} allStudies={allStudies} />;
 }

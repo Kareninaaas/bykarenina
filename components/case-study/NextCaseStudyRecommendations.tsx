@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { CaseStudy } from "@/types/case-study";
+import { sortCaseStudies } from "@/lib/cms-store";
 
 interface NextCaseStudyProps {
   currentSlug: string;
@@ -11,8 +12,9 @@ export default function NextCaseStudyRecommendations({
   currentSlug,
   allStudies,
 }: NextCaseStudyProps) {
-  // Hanya masukkan case study yang active !== false dan clickable !== false
-  const validStudies = Object.values(allStudies).filter(
+  // Urutkan sesuai rank 'order', lalu filter hanya yang active !== false dan clickable !== false
+  const sortedStudies = sortCaseStudies(Object.values(allStudies));
+  const validStudies = sortedStudies.filter(
     (s) => s.active !== false && s.clickable !== false
   );
 

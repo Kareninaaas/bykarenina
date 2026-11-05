@@ -32,7 +32,7 @@ const DEFAULT_STUDIES = [
   serinaAi,
 ];
 
-export default function Home() {
+export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
   const router = useRouter();
   const containerRef = useRef(null);
   const stageRef = useRef(null);
@@ -47,8 +47,15 @@ export default function Home() {
 
   const [copyNote, setCopyNote] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-  const [caseStudiesList, setCaseStudiesList] = useState(DEFAULT_STUDIES);
+  const [caseStudiesList, setCaseStudiesList] = useState(initialStudies);
   const activeIdxRef = useRef(0);
+
+  // Sync state if initialStudies changes
+  useEffect(() => {
+    if (initialStudies && initialStudies.length > 0) {
+      setCaseStudiesList(initialStudies);
+    }
+  }, [initialStudies]);
 
   // Fetch updated case studies and active statuses from CMS API
   useEffect(() => {
@@ -58,25 +65,26 @@ export default function Home() {
         const res = await fetch("/api/case-studies", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
-          // Maintain original presentation ordering
-          const orderedSlugs = [
-            "quranic-on-the-go",
-            "quranic-gamification",
-            "todoima",
-            "serina-ai",
-          ];
-          const list = [];
-          for (const slug of orderedSlugs) {
-            if (data[slug]) {
-              list.push(data[slug]);
+          // API returns sorted list directly (Array) or record object
+          let list = [];
+          if (Array.isArray(data)) {
+            list = data;
+          } else {
+            // Fallback if returned as object record
+            const orderedSlugs = [
+              "quranic-on-the-go",
+              "quranic-gamification",
+              "todoima",
+              "serina-ai",
+            ];
+            for (const slug of orderedSlugs) {
+              if (data[slug]) list.push(data[slug]);
             }
+            Object.keys(data).forEach((slug) => {
+              if (!orderedSlugs.includes(slug)) list.push(data[slug]);
+            });
           }
-          // Also append any extra custom case studies created in CMS
-          Object.keys(data).forEach((slug) => {
-            if (!orderedSlugs.includes(slug)) {
-              list.push(data[slug]);
-            }
-          });
+
           if (isMounted && list.length > 0) {
             setCaseStudiesList(list);
           }

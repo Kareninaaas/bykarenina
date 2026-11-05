@@ -33,4 +33,8 @@ export interface CaseStudy {
   active?: boolean;
   /** Whether the case study card can be clicked to open its full detail page. Defaults to true. */
   clickable?: boolean;
+  /** Display sorting order / rank (lower number appears first). */
+  order?: number;
+  /** Whether the case study has been deleted via CMS. */
+  deleted?: boolean;
 }

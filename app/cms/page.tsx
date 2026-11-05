@@ -1,11 +1,12 @@
-import { getAllCaseStudies } from "@/lib/cms-store";
+import { getAllCaseStudies, sortCaseStudies } from "@/lib/cms-store";
 import CMSCaseStudyTable from "@/components/cms/CMSCaseStudyTable";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
-export default function CMSPage() {
-  const allStudies = getAllCaseStudies();
-  const studies = Object.values(allStudies);
+export default async function CMSPage() {
+  const allStudies = await getAllCaseStudies();
+  const studies = sortCaseStudies(Object.values(allStudies));
 
   return (
     <div className="space-y-8">

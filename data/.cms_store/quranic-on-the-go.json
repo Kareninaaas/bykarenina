@@ -3,7 +3,8 @@
   "thumbnailUrl": "/saltmarsh-mockup.png",
   "heroImageUrl": "/uploads/quranic-on-the-go-hero-png-1793793837212.png",
   "client": {
-    "name": "Quranic"
+    "name": "Quranic",
+    "logoUrl": "/uploads/04-1793869438167.png"
   },
   "overline": "Edtech · Language Learning",
   "title": "Quranic On-The-Go",
@@ -50,5 +51,6 @@
     }
   ],
   "summary": "Designed to help learners keep up with vocabulary practice anytime and anywhere.",
-  "liveUrl": "https://www.getquranic.com/"
+  "liveUrl": "https://www.getquranic.com/",
+  "order": 0
 }

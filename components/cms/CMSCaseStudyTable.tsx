@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { CaseStudy } from "@/types/case-study";
@@ -12,6 +12,65 @@ interface CMSCaseStudyTableProps {
 export default function CMSCaseStudyTable({ initialStudies }: CMSCaseStudyTableProps) {
   const [studies, setStudies] = useState<CaseStudy[]>(initialStudies);
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
+  const [reordering, setReordering] = useState<boolean>(false);
+  const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
+
+  // Sync with freshest server data on mount or when returning to page
+  useEffect(() => {
+    let isMounted = true;
+    async function refreshData() {
+      try {
+        const res = await fetch("/api/case-studies", { cache: "no-store" });
+        if (res.ok) {
+          const freshData = await res.json();
+          if (isMounted && freshData) {
+            setStudies(Array.isArray(freshData) ? freshData : Object.values(freshData));
+          }
+        }
+      } catch (e) {
+        console.warn("Could not fetch fresh case studies in table:", e);
+      }
+    }
+    refreshData();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handleMove = async (index: number, direction: "up" | "down") => {
+    if (reordering) return;
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= studies.length) return;
+
+    // Create reordered array
+    const newStudies = [...studies];
+    const [movedItem] = newStudies.splice(index, 1);
+    newStudies.splice(targetIndex, 0, movedItem);
+
+    // Optimistically update UI
+    setStudies(newStudies);
+    setReordering(true);
+
+    try {
+      const orderedSlugs = newStudies.map((s) => s.slug);
+      const res = await fetch("/api/cms/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderedSlugs }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to persist order");
+      }
+    } catch (err) {
+      console.error("Order update failed:", err);
+      // Revert on error
+      setStudies(studies);
+      alert("Gagal mengubah urutan. Silakan coba lagi.");
+    } finally {
+      setReordering(false);
+    }
+  };
 
   const handleToggle = async (slug: string, field: "active" | "clickable", currentValue: boolean) => {
     const nextValue = !currentValue;
@@ -42,6 +101,38 @@ export default function CMSCaseStudyTable({ initialStudies }: CMSCaseStudyTableP
       alert(`Gagal mengubah status ${field}. Silakan coba lagi.`);
     } finally {
       setTogglingKey(null);
+    }
+  };
+
+  const handleDelete = async (slug: string, title: string) => {
+    const confirmed = window.confirm(
+      `Apakah Anda yakin ingin menghapus case study "${title}"?\n\nData yang dihapus tidak dapat dikembalikan.`
+    );
+    if (!confirmed) return;
+
+    setDeletingSlug(slug);
+    const previousStudies = [...studies];
+
+    // Optimistically remove from state
+    setStudies((prev) => prev.filter((s) => s.slug !== slug));
+
+    try {
+      const res = await fetch("/api/cms/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to delete case study");
+      }
+    } catch (err) {
+      console.error("Delete failed:", err);
+      // Revert on error
+      setStudies(previousStudies);
+      alert("Gagal menghapus case study. Silakan coba lagi.");
+    } finally {
+      setDeletingSlug(null);
     }
   };
 
@@ -103,61 +194,124 @@ export default function CMSCaseStudyTable({ initialStudies }: CMSCaseStudyTableP
         </div>
 
         <div className="divide-y divide-black/6">
-          {studies.map((item) => {
+          {studies.map((item, index) => {
             const isActive = item.active !== false; // defaults to true
             const isClickable = item.clickable !== false; // defaults to true
             const isTogglingActive = togglingKey === `${item.slug}-active`;
             const isTogglingClickable = togglingKey === `${item.slug}-clickable`;
+            const isFirst = index === 0;
+            const isLast = index === studies.length - 1;
 
             return (
               <div
                 key={item.slug}
                 className="flex flex-col gap-4 p-6 transition-colors hover:bg-neutral-50/75 md:flex-row md:items-center md:justify-between"
               >
-                {/* Left Details */}
-                <div className="flex items-start gap-4">
-                  <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border border-black/10 bg-[#F6F6F6]">
-                    {item.heroImageUrl || item.thumbnailUrl ? (
-                      <Image
-                        src={item.heroImageUrl || item.thumbnailUrl}
-                        alt={item.title}
-                        fill
-                        className="object-cover"
-                        sizes="96px"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-xs text-neutral-400">
-                        No Media
-                      </div>
-                    )}
+                {/* Left Details with Order Buttons */}
+                <div className="flex items-center gap-3">
+                  {/* Order controls: Up / Down arrow buttons */}
+                  <div className="flex flex-col items-center justify-center gap-1 shrink-0 pr-1">
+                    <button
+                      type="button"
+                      disabled={isFirst || reordering}
+                      onClick={() => handleMove(index, "up")}
+                      className={`flex h-7 w-7 items-center justify-center rounded-md border border-black/10 bg-white text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 active:scale-95 ${
+                        isFirst || reordering
+                          ? "opacity-25 cursor-not-allowed hover:bg-white hover:text-neutral-600"
+                          : ""
+                      }`}
+                      title={isFirst ? "Sudah paling atas" : "Pindahkan ke atas"}
+                      aria-label="Pindah ke atas"
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m18 15-6-6-6 6" />
+                      </svg>
+                    </button>
+
+                    <span className="text-[10px] font-mono font-bold text-neutral-400">
+                      {index + 1}
+                    </span>
+
+                    <button
+                      type="button"
+                      disabled={isLast || reordering}
+                      onClick={() => handleMove(index, "down")}
+                      className={`flex h-7 w-7 items-center justify-center rounded-md border border-black/10 bg-white text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 active:scale-95 ${
+                        isLast || reordering
+                          ? "opacity-25 cursor-not-allowed hover:bg-white hover:text-neutral-600"
+                          : ""
+                      }`}
+                      title={isLast ? "Sudah paling bawah" : "Pindahkan ke bawah"}
+                      aria-label="Pindah ke bawah"
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
                   </div>
 
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-                        {item.client?.name || "Client"}
-                      </span>
-                      <span className="text-neutral-300">•</span>
-                      <span className="text-xs font-medium text-neutral-500">
-                        {item.overline}
-                      </span>
-                      {!isClickable && (
-                        <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-700 border border-amber-200">
-                          Overview Only
-                        </span>
+                  <div className="flex items-start gap-4">
+                    <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border border-black/10 bg-[#F6F6F6]">
+                      {item.heroImageUrl || item.thumbnailUrl ? (
+                        <Image
+                          src={item.heroImageUrl || item.thumbnailUrl}
+                          alt={item.title}
+                          fill
+                          className="object-cover"
+                          sizes="96px"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-xs text-neutral-400">
+                          No Media
+                        </div>
                       )}
                     </div>
 
-                    <h3 className="text-base font-semibold tracking-tight text-neutral-900">
-                      {item.title}
-                    </h3>
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                          {item.client?.name || "Client"}
+                        </span>
+                        <span className="text-neutral-300">•</span>
+                        <span className="text-xs font-medium text-neutral-500">
+                          {item.overline}
+                        </span>
+                        {!isClickable && (
+                          <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-700 border border-amber-200">
+                            Overview Only
+                          </span>
+                        )}
+                      </div>
 
-                    <div className="flex items-center gap-3 text-xs text-neutral-400">
-                      <span>
-                        Slug: <code className="font-mono text-neutral-600">{item.slug}</code>
-                      </span>
-                      <span>•</span>
-                      <span>{item.sections?.length || 0} modular sections</span>
+                      <h3 className="text-base font-semibold tracking-tight text-neutral-900">
+                        {item.title}
+                      </h3>
+
+                      <div className="flex items-center gap-3 text-xs text-neutral-400">
+                        <span>
+                          Slug: <code className="font-mono text-neutral-600">{item.slug}</code>
+                        </span>
+                        <span>•</span>
+                        <span>{item.sections?.length || 0} modular sections</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -269,6 +423,33 @@ export default function CMSCaseStudyTable({ initialStudies }: CMSCaseStudyTableP
                         <path d="M7 17l9.2-9.2M17 17V7H7" />
                       </svg>
                     </Link>
+
+                    {/* Delete Button */}
+                    <button
+                      type="button"
+                      disabled={deletingSlug === item.slug}
+                      onClick={() => handleDelete(item.slug, item.title)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50/60 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-100 hover:text-red-700 ${
+                        deletingSlug === item.slug ? "opacity-50 cursor-not-allowed" : ""
+                      }`}
+                      title={`Hapus case study ${item.title}`}
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                      </svg>
+                      <span>{deletingSlug === item.slug ? "Deleting..." : "Delete"}</span>
+                    </button>
                   </div>
                 </div>
               </div>

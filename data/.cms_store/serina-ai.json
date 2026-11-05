@@ -40,5 +40,6 @@
     }
   ],
   "clickable": false,
-  "summary": "AI-powered self-service assistant that simplifies customer support and improves the digital service experience."
+  "summary": "AI-powered self-service assistant that simplifies customer support and improves the digital service experience.",
+  "order": 3
 }

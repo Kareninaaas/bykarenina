@@ -2,11 +2,13 @@ import { promises as fs } from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
 import type { CaseStudy } from "@/types/case-study";
+import { db } from "@/lib/firebase";
+import { doc, setDoc, getDoc } from "firebase/firestore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Directory to store saved CMS changes
+// Directory to store local CMS changes backup
 const CMS_STORAGE_DIR = path.join(process.cwd(), "data", ".cms_store");
 
 async function ensureDir() {
@@ -47,9 +49,40 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid slug name" }, { status: 400 });
     }
 
+    // Preserve existing order or settings if not provided in the payload
     await ensureDir();
     const filePath = path.join(CMS_STORAGE_DIR, `${safeSlug}.json`);
-    await fs.writeFile(filePath, JSON.stringify(study, null, 2), "utf8");
+    let existingLocal: any = {};
+    try {
+      const existingContent = await fs.readFile(filePath, "utf8");
+      existingLocal = JSON.parse(existingContent);
+    } catch {}
+
+    const payloadToSave: CaseStudy = {
+      ...existingLocal,
+      ...study,
+      // If the incoming payload does not have 'order', keep the current order
+      order: typeof study.order === "number" ? study.order : existingLocal.order,
+      // If the incoming payload does not have 'active', keep current active
+      active: typeof study.active === "boolean" ? study.active : existingLocal.active,
+      // If the incoming payload does not have 'clickable', keep current clickable
+      clickable: typeof study.clickable === "boolean" ? study.clickable : existingLocal.clickable,
+    };
+
+    // 1. Primary Save: Cloud Firestore
+    try {
+      const docRef = doc(db, "case-studies", safeSlug);
+      await setDoc(docRef, payloadToSave, { merge: true });
+    } catch (fsErr) {
+      console.error("Firestore save error:", fsErr);
+    }
+
+    // 2. Secondary Local Backup: .cms_store
+    try {
+      await fs.writeFile(filePath, JSON.stringify(payloadToSave, null, 2), "utf8");
+    } catch (localErr) {
+      console.warn("Local disk backup save skipped or failed:", localErr);
+    }
 
     return NextResponse.json({ success: true, slug: safeSlug });
   } catch (error: any) {
@@ -68,12 +101,13 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Slug is required" }, { status: 400 });
   }
 
-  try {
-    const filePath = path.join(CMS_STORAGE_DIR, `${slug}.json`);
-    const content = await fs.readFile(filePath, "utf8");
-    return NextResponse.json(JSON.parse(content));
-  } catch {
-    return NextResponse.json({ found: false }, { status: 404 });
+  // Use the unified getCaseStudy from cms-store which merges Firestore and local backup
+  const { getCaseStudy } = await import("@/lib/cms-store");
+  const study = await getCaseStudy(slug);
+  if (study) {
+    return NextResponse.json(study);
   }
+
+  return NextResponse.json({ found: false }, { status: 404 });
 }
 

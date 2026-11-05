@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { CaseStudy, CaseStudySection } from "@/types/case-study";
@@ -22,6 +22,35 @@ function slugifyTitle(title: string): string {
 
 export default function CaseStudyEditor({ initialData }: CaseStudyEditorProps) {
   const [data, setData] = useState<CaseStudy>(initialData);
+
+  // Sync state if initialData changes (or on fresh navigation)
+  useEffect(() => {
+    setData(initialData);
+  }, [initialData]);
+
+  // Always fetch latest data from server to ensure no stale props or stale client cache
+  useEffect(() => {
+    let isMounted = true;
+    async function fetchLatest() {
+      try {
+        const res = await fetch(`/api/cms/save?slug=${initialData.slug}`, {
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const latest = await res.json();
+          if (isMounted && latest && !latest.error && latest.slug) {
+            setData(latest);
+          }
+        }
+      } catch (err) {
+        console.warn("Could not fetch latest case study data:", err);
+      }
+    }
+    fetchLatest();
+    return () => {
+      isMounted = false;
+    };
+  }, [initialData.slug]);
   const [saveStatus, setSaveStatus] = useState<string>("");
   const [uploadingHero, setUploadingHero] = useState<boolean>(false);
   const [uploadingThumb, setUploadingThumb] = useState<boolean>(false);
