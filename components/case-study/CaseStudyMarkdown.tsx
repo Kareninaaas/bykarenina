@@ -12,9 +12,27 @@ const components: Components = {
   h3: ({ children }) => (
     <h3 className="pt-3 text-base font-semibold leading-6 text-[#363636]">{children}</h3>
   ),
-  p: ({ children }) => (
-    <p className="max-w-none text-sm leading-7 text-[#363636]">{children}</p>
-  ),
+  p: ({ children }) => {
+    // If the paragraph directly wraps an image or block-level element, render it as a div
+    // to avoid the invalid HTML error: In HTML, <div> cannot be a descendant of <p>.
+    const hasBlockChild = Array.isArray(children)
+      ? children.some(
+          (child: any) =>
+            child?.type === "img" ||
+            child?.props?.src ||
+            child?.type?.name === "img" ||
+            child?.key?.includes?.("img")
+        )
+      : (children as any)?.type === "img" || (children as any)?.props?.src;
+
+    if (hasBlockChild) {
+      return <div className="space-y-4">{children}</div>;
+    }
+
+    return (
+      <p className="max-w-none text-sm leading-7 text-[#363636]">{children}</p>
+    );
+  },
   ul: ({ children }) => (
     <ul className="list-disc space-y-2 pl-5 text-sm leading-7 text-[#363636]">{children}</ul>
   ),

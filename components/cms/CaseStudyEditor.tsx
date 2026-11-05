@@ -31,7 +31,7 @@ export default function CaseStudyEditor({ initialData }: CaseStudyEditorProps) {
   const thumbInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
-  // Upload handler for showcase media & client logo
+  // Upload handler for showcase media & client logo using direct FormData (handles large images cleanly)
   const handleMediaUpload = async (
     file: File,
     targetField: "heroImageUrl" | "thumbnailUrl" | "clientLogo"
@@ -41,45 +41,44 @@ export default function CaseStudyEditor({ initialData }: CaseStudyEditorProps) {
     if (targetField === "clientLogo") setUploadingLogo(true);
 
     try {
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        const base64 = e.target?.result as string;
-        if (!base64) return;
+      const formData = new FormData();
+      formData.append("file", file);
 
-        const res = await fetch("/api/cms/upload", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            imageBase64: base64,
-            filename: file.name,
-          }),
-        });
+      const res = await fetch("/api/cms/upload", {
+        method: "POST",
+        body: formData,
+      });
 
-        const resData = await res.json();
-        if (resData.url) {
-          if (targetField === "clientLogo") {
-            setData((prev) => ({
-              ...prev,
-              client: {
-                ...prev.client,
-                logoUrl: resData.url,
-              },
-            }));
-          } else {
-            setData((prev) => ({
-              ...prev,
-              [targetField]: resData.url,
-            }));
-          }
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(errorText || "Upload failed");
+      }
+
+      const resData = await res.json();
+      if (resData.url) {
+        if (targetField === "clientLogo") {
+          setData((prev) => ({
+            ...prev,
+            client: {
+              ...prev.client,
+              logoUrl: resData.url,
+            },
+          }));
+        } else {
+          setData((prev) => ({
+            ...prev,
+            [targetField]: resData.url,
+          }));
         }
-        if (targetField === "heroImageUrl") setUploadingHero(false);
-        if (targetField === "thumbnailUrl") setUploadingThumb(false);
-        if (targetField === "clientLogo") setUploadingLogo(false);
-      };
-      reader.readAsDataURL(file);
-    } catch (err) {
-      console.error(err);
-      alert("Failed to upload image. Please try again.");
+        setSaveStatus("Image uploaded! Don't forget to Save Changes.");
+        setTimeout(() => setSaveStatus(""), 4000);
+      } else {
+        throw new Error("No URL returned from server");
+      }
+    } catch (err: any) {
+      console.error("Upload error:", err);
+      alert(`Gagal mengupload gambar: ${err.message || "Silakan coba lagi"}`);
+    } finally {
       if (targetField === "heroImageUrl") setUploadingHero(false);
       if (targetField === "thumbnailUrl") setUploadingThumb(false);
       if (targetField === "clientLogo") setUploadingLogo(false);

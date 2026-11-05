@@ -1,0 +1,46 @@
+{
+  "slug": "quranic-monthly-challenge",
+  "thumbnailUrl": "/quranic-gamification-mockup.png",
+  "heroImageUrl": "/uploads/monthly-challenge-1793862175960.png",
+  "client": {
+    "name": "Quranic",
+    "logoUrl": "/uploads/04-1793862253305.png"
+  },
+  "overline": "Edtech · Mobile App",
+  "title": "Quranic Monthly Challenge",
+  "sections": [
+    {
+      "id": "role-timeline",
+      "title": "Role & Timeline",
+      "markdown": "<br>"
+    },
+    {
+      "id": "problem",
+      "title": "Problem Statement & Background",
+      "markdown": "### Problem statement\n\nReaders struggled to keep a daily habit. After Day 3, 62% had dropped off. Interviews pointed to unstructured plans and bookmarking that asked for too many decisions before a person could simply read.\n\n### Background\n\nThe goal was a gentle loop: attainable sessions, visible progress, and none of the noise of points, badges, or an arcade."
+    },
+    {
+      "id": "approach",
+      "title": "Design Approach",
+      "markdown": "Progress had to feel like a path, not a scoreboard.\n\n### One journey\n\nEndless lists were replaced with a single continuous track. Each stop is a 3–5 minute session, small enough to finish.\n\n### Quiet feedback\n\nMilestones use organic indicators instead of flashy badges, so the reading stays the main event.\n\n### Why a linear path\n\nA list of unfinished plans makes the backlog the first thing a reader sees. A single next step answers only one question: what do I read now?"
+    },
+    {
+      "id": "solution",
+      "title": "Design Solution",
+      "markdown": "The journey track turns consistency into a sequence of short, finishable sessions.\n\n![Quranic Gamification challenge and weekly quest](/quranic-gamification-mockup.png)\n\n### Session stops\n\nEach stop is a 3–5 minute goal. Finishing one reveals the next, so the plan never arrives as a wall of content.\n\n### Tactile feedback\n\nPaper textures, monochrome state changes, and haptic page notches make progress feel physical. Supplementary tafsir opens at a milestone, when the reader is already in the text."
+    },
+    {
+      "id": "outcome",
+      "title": "Outcome",
+      "markdown": "30-day retention improved by 34%. Average daily sessions climbed from 1.2 to 2.8.\n\nA simpler loop outperformed a points system. People came back because the next session was obvious, not because a badge was waiting."
+    },
+    {
+      "id": "learning",
+      "title": "Learning",
+      "markdown": "For a practice people already care about, progress should lower the effort to begin. Reward mechanics that ask for attention compete with the reading itself."
+    }
+  ],
+  "summary": "Another way to improve user retention and feature discoverability.",
+  "clickable": false,
+  "liveUrl": "https://www.getquranic.com/"
+}
