@@ -12,12 +12,11 @@ export default function Preloader({ onComplete }: PreloaderProps) {
   const [isDone, setIsDone] = useState(false);
 
   useEffect(() => {
-    // Lock body scroll while preloader is active
+    // Lock scroll to prevent layout jump while loading
     document.body.classList.add("no-scroll");
 
-    // Total duration calibrated for 1.5 seconds (1500ms)
-    // 50 ticks * 30ms = 1500ms
-    const totalTicks = 50;
+    // Total duration calibrated for ~1100ms
+    const totalTicks = 35;
     let currentTick = 0;
 
     const interval = setInterval(() => {
@@ -40,21 +39,12 @@ export default function Preloader({ onComplete }: PreloaderProps) {
 
   useEffect(() => {
     if (progress === 100) {
-      // Short delay before exit curtain lifts
       const timer = setTimeout(() => {
         setIsDone(true);
-      }, 200);
+      }, 150);
       return () => clearTimeout(timer);
     }
   }, [progress]);
-
-  // Calculate dynamic diagonal fill polygon based on progress percentage
-  const getDiagonalClipPath = (val: number) => {
-    const p = val / 100;
-    const leftY = Math.max(0, 100 - p * 115);
-    const rightY = Math.max(0, 100 - p * 85);
-    return `polygon(0% ${leftY}%, 100% ${rightY}%, 100% 100%, 0% 100%)`;
-  };
 
   return (
     <AnimatePresence
@@ -65,43 +55,24 @@ export default function Preloader({ onComplete }: PreloaderProps) {
     >
       {!isDone && (
         <motion.div
-          key="diagonal-preloader"
-          className="fixed inset-0 z-[9999] overflow-hidden font-mono select-none"
+          key="fullscreen-center-loader"
+          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#f4f4f4] select-none"
           initial={{ opacity: 1 }}
-          exit={{
-            clipPath: [
-              "polygon(0 0, 100% 0, 100% 100%, 0 100%)",
-              "polygon(0 0, 100% 0, 100% 0%, 0 0%)",
-            ],
-            transition: {
-              duration: 0.85,
-              ease: [0.76, 0, 0.24, 1], // Smooth curtain wipe
-            },
-          }}
+          exit={{ opacity: 0, transition: { duration: 0.35, ease: "easeInOut" } }}
         >
-          {/* Base Layer: Pure Deep Black */}
-          <div className="absolute inset-0 bg-[#0A0A0A]">
-            {/* Inactive Ghost Counter di Background */}
-            <div className="absolute right-6 bottom-4 sm:right-10 sm:bottom-6 pointer-events-none">
-              <span className="font-mono text-[14vw] font-black leading-none text-white/5 tracking-tighter">
-                {String(progress).padStart(3, "0")}%
-              </span>
+          {/* Centered Small Loading Bar Container */}
+          <div className="flex flex-col items-center gap-3">
+            <div className="relative h-[3px] w-48 sm:w-56 overflow-hidden rounded-full bg-black/10">
+              <motion.div
+                className="h-full rounded-full bg-neutral-900"
+                style={{ width: `${progress}%` }}
+                transition={{ ease: "easeOut" }}
+              />
             </div>
-          </div>
-
-          {/* Dynamic Diagonal Layer: Sunset Golden-Orange Gradient (Matahari Sore) */}
-          <div
-            className="absolute inset-0 bg-gradient-to-tr from-[#FF5E00] via-[#FF8A00] to-[#FFDE00] transition-[clip-path] duration-150 ease-out"
-            style={{
-              clipPath: getDiagonalClipPath(progress),
-            }}
-          >
-            {/* Active Counter with inverted interplay against sunset gradient */}
-            <div className="absolute right-6 bottom-4 sm:right-10 sm:bottom-6 pointer-events-none">
-              <span className="font-mono text-[14vw] font-black leading-none text-neutral-950 tracking-tighter">
-                {String(progress).padStart(3, "0")}%
-              </span>
-            </div>
+            {/* Subtle percentage counter */}
+            <span className="font-mono text-[10px] tracking-wider text-neutral-400">
+              {progress}%
+            </span>
           </div>
         </motion.div>
       )}

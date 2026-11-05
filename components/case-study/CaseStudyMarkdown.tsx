@@ -67,10 +67,15 @@ export default function CaseStudyMarkdown({ markdown }: { markdown: string }) {
   const isHtml = /<\/?[a-z][\s\S]*>/i.test(markdown || "");
 
   if (isHtml) {
+    // Strip leading / trailing empty wrapper tags or blank paragraphs/breaks
+    let cleanedHtml = (markdown || "").trim();
+    cleanedHtml = cleanedHtml.replace(/^(?:<(?:div|p)>\s*(?:<br\s*\/?>)?\s*<\/(?:div|p)>|<br\s*\/?>)+/gi, "");
+    cleanedHtml = cleanedHtml.replace(/(?:<(?:div|p)>\s*(?:<br\s*\/?>)?\s*<\/(?:div|p)>|<br\s*\/?>)+$/gi, "");
+
     return (
       <div
         className="space-y-4 text-sm leading-7 text-[#363636] [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-[#111] [&_h1]:my-4 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-[#111] [&_h2]:my-3 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-[#111] [&_h3]:my-2.5 [&_h4]:text-base [&_h4]:font-semibold [&_h4]:text-[#222] [&_h4]:my-2 [&_h5]:text-sm [&_h5]:font-semibold [&_h5]:text-[#222] [&_h5]:my-1.5 [&_img]:rounded-2xl [&_img]:bg-[#f5f5f5] [&_img]:object-contain [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:underline"
-        dangerouslySetInnerHTML={{ __html: markdown }}
+        dangerouslySetInnerHTML={{ __html: cleanedHtml }}
       />
     );
   }

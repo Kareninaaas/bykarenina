@@ -11,15 +11,24 @@ export default function NextCaseStudyRecommendations({
   currentSlug,
   allStudies,
 }: NextCaseStudyProps) {
-  const studiesList = Object.values(allStudies);
-  if (studiesList.length <= 1) return null;
+  // Hanya masukkan case study yang active !== false dan clickable !== false
+  const validStudies = Object.values(allStudies).filter(
+    (s) => s.active !== false && s.clickable !== false
+  );
 
-  // Rolling index: pick the immediate next case study in the loop
-  const currentIndex = studiesList.findIndex((s) => s.slug === currentSlug);
-  const nextIdx = (currentIndex + 1) % studiesList.length;
-  const nextItem = studiesList[nextIdx];
+  // Jika tidak ada atau hanya tersisa 1 (diri sendiri), tidak ada rekomendasi yang bisa diklik
+  if (validStudies.length <= 1) return null;
 
-  if (!nextItem) return null;
+  // Rolling index: cari case study berikutnya dalam daftar valid
+  const currentIndex = validStudies.findIndex((s) => s.slug === currentSlug);
+
+  // Jika current study bukan bagian dari daftar valid (misal statusnya non-clickable tapi dibuka langsung)
+  // ambil item pertama yang valid
+  const nextIdx =
+    currentIndex === -1 ? 0 : (currentIndex + 1) % validStudies.length;
+  const nextItem = validStudies[nextIdx];
+
+  if (!nextItem || nextItem.slug === currentSlug) return null;
 
   return (
     <nav aria-label="Next case study" className="mt-10 pt-6">

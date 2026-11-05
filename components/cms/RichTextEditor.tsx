@@ -63,8 +63,17 @@ export default function RichTextEditor({
   const [videoSize, setVideoSize] = useState<MediaSize>("size-full");
   const [videoError, setVideoError] = useState<string>("");
 
-  // Sync value to contentEditable safely
+  // Track whether we just did a local DOM insert so we can skip the
+  // prop-sync useEffect for that render cycle (prevents cross-section contamination).
+  const justInsertedLocally = useRef<boolean>(false);
+
+  // Sync value to contentEditable safely — but skip the frame right after a
+  // local insert so we don't overwrite the DOM we just built.
   useEffect(() => {
+    if (justInsertedLocally.current) {
+      justInsertedLocally.current = false;
+      return;
+    }
     if (contentEditableRef.current && contentEditableRef.current.innerHTML !== value) {
       isUpdatingFromProps.current = true;
       contentEditableRef.current.innerHTML = value || "";
@@ -78,6 +87,89 @@ export default function RichTextEditor({
       onChange(contentEditableRef.current.innerHTML);
     }
   };
+
+  // Helper: Place caret directly after a node
+  const placeCursorAfter = (node: Node, container: HTMLElement) => {
+    try {
+      const selection = window.getSelection();
+      if (!selection) return;
+      const range = document.createRange();
+      range.setStartAfter(node);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      container.focus();
+    } catch (e) {
+      console.warn("Could not set cursor after node", e);
+    }
+  };
+
+  // Native click listener on the editor — works reliably even inside
+  // contenteditable="false" child blocks where React's synthetic onClick can miss.
+  useEffect(() => {
+    const editor = contentEditableRef.current;
+    if (!editor) return;
+
+    // Helper: should this sibling node be removed as blank space?
+    const isBlankNode = (node: Node): boolean => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        // Whitespace-only text nodes
+        return (node.textContent ?? "").trim() === "";
+      }
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const el = node as Element;
+        const tag = el.tagName.toUpperCase();
+        if (tag === "BR") return true;
+        if (tag === "P" || tag === "DIV") {
+          const text = el.textContent?.trim() ?? "";
+          const html = el.innerHTML.toLowerCase().trim();
+          return text === "" && (html === "" || html === "<br>" || html === "<br/>" || html === "<div><br></div>" || html === "<p><br></p>");
+        }
+      }
+      return false;
+    };
+
+    // Remove a run of blank sibling nodes in one direction
+    const removeBlankSiblings = (startNode: Node | null, dir: "next" | "prev") => {
+      let cur = startNode;
+      while (cur) {
+        if (!isBlankNode(cur)) break;
+        const sibling = dir === "next" ? cur.nextSibling : cur.previousSibling;
+        cur.parentNode?.removeChild(cur);
+        cur = sibling;
+      }
+    };
+
+    const onDeleteClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.classList.contains("media-delete-btn")) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const wrap = target.closest(".media-embed-wrap");
+      if (!wrap) return;
+
+      // Remove ALL adjacent blank nodes (text nodes, <br>, empty <p>, empty <div>)
+      // after AND before wrap using nextSibling/previousSibling
+      removeBlankSiblings(wrap.nextSibling, "next");
+      removeBlankSiblings(wrap.previousSibling, "prev");
+
+      const parent = wrap.parentElement;
+      wrap.remove();
+
+      // If the parent container itself became completely empty, clean it up or ensure cursor validity
+      if (parent && parent !== editor && parent.innerHTML.trim() === "") {
+        parent.remove();
+      }
+
+      // Sync DOM → React state and force an update event
+      onChange(editor.innerHTML);
+    };
+
+    editor.addEventListener("click", onDeleteClick);
+    return () => editor.removeEventListener("click", onDeleteClick);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onChange]);
 
   const executeCmd = (command: string, arg: string | undefined = undefined) => {
     document.execCommand(command, false, arg);
@@ -212,14 +304,20 @@ export default function RichTextEditor({
         const imageUrl = uploadData.url || croppedBase64;
 
         if (contentEditableRef.current) {
-          contentEditableRef.current.focus();
-          const imgHtml = `
-            <div class="media-embed-wrap ${imageAlignment} ${imageSize}">
-              <img src="${imageUrl}" alt="Case study visual" class="rounded-xl object-contain bg-[#f5f5f5]" />
-            </div>
-            <p><br></p>
-          `;
-          document.execCommand("insertHTML", false, imgHtml);
+          // Insert directly into THIS editor's DOM node — no global selection/execCommand
+          // so the image can never land in a different section's editor.
+          const wrapper = document.createElement("div");
+          // No whitespace between siblings → prevents stray text-node remnants
+          wrapper.innerHTML =
+            `<div class="media-embed-wrap ${imageAlignment} ${imageSize}" contenteditable="false">` +
+            `<button class="media-delete-btn" title="Delete image">✕</button>` +
+            `<img src="${imageUrl}" alt="Case study visual" class="rounded-xl object-contain bg-[#f5f5f5]" />` +
+            `</div>`;
+          const embedNode = wrapper.firstChild as Node;
+          justInsertedLocally.current = true;
+          contentEditableRef.current.appendChild(embedNode);
+          // Place cursor after the embed so the user can keep typing
+          placeCursorAfter(embedNode, contentEditableRef.current);
           handleInput();
         }
 
@@ -245,21 +343,21 @@ export default function RichTextEditor({
     }
 
     if (contentEditableRef.current) {
-      contentEditableRef.current.focus();
-      const embedHtml = `
-        <div class="media-embed-wrap ${videoAlignment} ${videoSize}">
-          <div class="video-container">
-            <iframe
-              src="https://www.youtube-nocookie.com/embed/${videoId}"
-              title="YouTube video player"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowfullscreen
-            ></iframe>
-          </div>
-        </div>
-        <p><br></p>
-      `;
-      document.execCommand("insertHTML", false, embedHtml);
+      // Direct DOM insert — same approach as image, avoids cross-section contamination
+      const wrapper = document.createElement("div");
+      // No whitespace between siblings → prevents stray text-node remnants
+      wrapper.innerHTML =
+        `<div class="media-embed-wrap ${videoAlignment} ${videoSize}" contenteditable="false">` +
+        `<button class="media-delete-btn" title="Delete video">✕</button>` +
+        `<div class="video-container">` +
+        `<iframe src="https://www.youtube-nocookie.com/embed/${videoId}" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` +
+        `</div>` +
+        `</div>`;
+      const embedNode = wrapper.firstChild as Node;
+      justInsertedLocally.current = true;
+      contentEditableRef.current.appendChild(embedNode);
+      // Place cursor after the embed so the user can keep typing
+      placeCursorAfter(embedNode, contentEditableRef.current);
       handleInput();
     }
 
@@ -434,7 +532,7 @@ export default function RichTextEditor({
           contentEditable
           onInput={handleInput}
           data-placeholder={placeholder}
-          className="min-h-[160px] p-4 text-xs leading-relaxed text-neutral-800 focus:outline-none [&:empty]:before:text-neutral-400 [&:empty]:before:content-[attr(data-placeholder)] [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-neutral-900 [&_h1]:my-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-neutral-900 [&_h2]:my-2.5 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-neutral-900 [&_h3]:my-2 [&_h4]:text-base [&_h4]:font-semibold [&_h4]:text-neutral-800 [&_h4]:my-1.5 [&_h5]:text-sm [&_h5]:font-semibold [&_h5]:text-neutral-800 [&_h5]:my-1 [&_img]:rounded-xl [&_img]:border [&_img]:border-black/10 [&_img]:bg-[#f5f5f5] [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:underline"
+          className="cms-editor-content min-h-[160px] p-4 text-xs leading-relaxed text-neutral-800 focus:outline-none [&:empty]:before:text-neutral-400 [&:empty]:before:content-[attr(data-placeholder)] [&_p]:max-w-none [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-neutral-900 [&_h1]:my-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-neutral-900 [&_h2]:my-2.5 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-neutral-900 [&_h3]:my-2 [&_h4]:text-base [&_h4]:font-semibold [&_h4]:text-neutral-800 [&_h4]:my-1.5 [&_h5]:text-sm [&_h5]:font-semibold [&_h5]:text-neutral-800 [&_h5]:my-1 [&_img]:rounded-xl [&_img]:border [&_img]:border-black/10 [&_img]:bg-[#f5f5f5] [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:underline"
         />
       </div>
 

@@ -7,7 +7,8 @@
 }
 
 /* Unlayered so these beat the zine element styles. Tailwind utilities live in a layer and lose to them. */
-.case-study-root p {
+.case-study-root p,
+.cms-editor-content p {
   max-width: none;
 }
 
@@ -27,9 +28,39 @@
 
 /* Rich Text & Embedded Media Position Alignments */
 .media-embed-wrap {
+  position: relative;
   width: 100%;
   margin: 1.25rem 0;
   clear: both;
+}
+
+/* Delete button — only shown inside the CMS rich-text editor on hover */
+.cms-editor-content .media-embed-wrap .media-delete-btn {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 20;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.cms-editor-content .media-embed-wrap:hover .media-delete-btn {
+  display: flex;
+}
+
+.cms-editor-content .media-embed-wrap .media-delete-btn:hover {
+  background: rgba(220, 38, 38, 0.9);
 }
 
 .media-embed-wrap.align-center {

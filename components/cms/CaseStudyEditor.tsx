@@ -270,6 +270,8 @@ export default function CaseStudyEditor({ initialData }: CaseStudyEditorProps) {
                       src={data.heroImageUrl}
                       alt={data.title}
                       fill
+                      priority
+                      sizes="(max-width: 768px) 100vw, 400px"
                       className="object-cover"
                     />
                   ) : (
@@ -334,6 +336,7 @@ export default function CaseStudyEditor({ initialData }: CaseStudyEditorProps) {
                       src={data.thumbnailUrl}
                       alt={data.title}
                       fill
+                      sizes="(max-width: 768px) 100vw, 400px"
                       className="object-cover"
                     />
                   ) : (
