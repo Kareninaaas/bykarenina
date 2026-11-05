@@ -1,12 +1,4 @@
 {
-  "slug": "todoima",
-  "thumbnailUrl": "/todoima-mockup.png",
-  "heroImageUrl": "/uploads/hero-todoima-1793870726673.png",
-  "client": {
-    "name": "Todoima",
-    "logoUrl": "/uploads/todoima-logo-1793869754519.png"
-  },
-  "overline": "Productivity · Web Application",
   "title": "Todoima: Task Management",
   "sections": [
     {
@@ -35,8 +27,17 @@
       "markdown": "<ul data-lfile-container=\"8b32446e-2268-4514-bd8f-5d0772c80f46\" data-pm-slice=\"3 3 []\"><li>Starting from my own problem gave me a clear question, and a diary study on myself gave me a mental model to design against.</li><li>Each pain point in the mental model was matched with a solution from the books, so the features trace back to research.</li><li>Testing over three months with users working on their own tasks showed the product in real use.</li></ul>"
     }
   ],
-  "clickable": false,
+  "slug": "todoima",
+  "clickable": true,
+  "overline": "Productivity · Web Application",
+  "thumbnailUrl": "/todoima-mockup.png",
+  "heroImageUrl": "/uploads/hero-todoima-1793870726673.png",
   "summary": "Identify personal productivity patterns and help users build focus and consistency through data-driven insights.",
+  "client": {
+    "name": "Todoima",
+    "logoUrl": "/uploads/todoima-logo-1793869754519.png"
+  },
   "order": 2,
-  "liveUrl": "https://app.todoima.com/"
+  "liveUrl": "https://app.todoima.com/",
+  "active": true
 }

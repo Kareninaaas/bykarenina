@@ -1,6 +1,13 @@
 {
-  "clickable": true,
+  "slug": "quranic-monthly-challenge",
+  "client": {
+    "name": "Quranic",
+    "logoUrl": "/uploads/04-1793869395039.png"
+  },
+  "thumbnailUrl": "/quranic-gamification-mockup.png",
+  "heroImageUrl": "/uploads/monthly-challenge-1793862175960.png",
   "overline": "Edtech · Mobile App",
+  "title": "Quranic Monthly Challenge",
   "sections": [
     {
       "markdown": "<p data-lfile-container=\"f13021c0-0b50-48a2-be8c-76caa32ea1be\" data-pm-slice=\"1 1 []\">Quranic is an Arabic-learning app that focuses on Quran vocabulary and uses gamification to keep learners engaged. It serves Muslims aged 15 to 45 through four features: vocabulary learning through storytelling, quizzes to strengthen understanding, a reading room for reciting together with Muslims worldwide, and Quran Translate for practicing translating verses.</p><p data-lfile-container=\"f13021c0-0b50-48a2-be8c-76caa32ea1be\" data-pm-slice=\"1 1 []\"><br></p><p data-lfile-container=\"f13021c0-0b50-48a2-be8c-76caa32ea1be\" data-pm-slice=\"1 1 []\">The goal was to redesign Quranic's gamification so users stay longer and discover more of the app. After the design was implemented in the beta version, lesson retention increased by 100% and the number of users across all features increased by 100%.</p><p data-lfile-container=\"f13021c0-0b50-48a2-be8c-76caa32ea1be\" data-pm-slice=\"1 1 []\"><br></p><p data-lfile-container=\"f13021c0-0b50-48a2-be8c-76caa32ea1be\" data-pm-slice=\"1 1 []\"><ul><li>My Role: Product Designer, Illustrator</li><li>Platform: IOS/Android</li><li>Tools: Figma, Jitter, Amplitudes</li></ul></p>",
@@ -33,15 +40,9 @@
       "id": "learning"
     }
   ],
-  "heroImageUrl": "/uploads/monthly-challenge-1793862175960.png",
-  "title": "Quranic Monthly Challenge",
-  "slug": "quranic-monthly-challenge",
-  "thumbnailUrl": "/quranic-gamification-mockup.png",
-  "client": {
-    "name": "Quranic",
-    "logoUrl": "/uploads/04-1793869395039.png"
-  },
+  "clickable": true,
   "summary": "Another way to improve user retention and feature discoverability.",
   "order": 1,
-  "liveUrl": "https://www.getquranic.com/"
+  "liveUrl": "https://www.getquranic.com/",
+  "active": true
 }

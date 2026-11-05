@@ -1,12 +1,8 @@
 {
-  "slug": "serina-ai",
   "thumbnailUrl": "/bantuan-mockup.png",
   "heroImageUrl": "/serina-mockup.png",
-  "client": {
-    "name": "SERINA"
-  },
-  "overline": "Telecommunication · AI Self-Service",
-  "title": "SERINA AI: Customer Support",
+  "summary": "AI-powered self-service assistant that simplifies customer support and improves the digital service experience.",
+  "slug": "serina-ai",
   "sections": [
     {
       "id": "role-timeline",
@@ -39,7 +35,12 @@
       "markdown": "Support gets faster when the product already knows the fault. Asking the customer to describe it is the expensive path, and it was the default only because the status was hidden."
     }
   ],
-  "clickable": false,
-  "summary": "AI-powered self-service assistant that simplifies customer support and improves the digital service experience.",
-  "order": 3
+  "title": "SERINA AI: Customer Support",
+  "overline": "Telecommunication · AI Self-Service",
+  "client": {
+    "name": "SERINA"
+  },
+  "clickable": true,
+  "order": 3,
+  "active": true
 }

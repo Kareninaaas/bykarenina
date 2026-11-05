@@ -14,6 +14,8 @@ export default function CMSCaseStudyTable({ initialStudies }: CMSCaseStudyTableP
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
   const [reordering, setReordering] = useState<boolean>(false);
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
+  const [isSavingAll, setIsSavingAll] = useState<boolean>(false);
+  const [saveAllFeedback, setSaveAllFeedback] = useState<string>("");
 
   // Sync with freshest server data on mount or when returning to page
   useEffect(() => {
@@ -36,6 +38,38 @@ export default function CMSCaseStudyTable({ initialStudies }: CMSCaseStudyTableP
       isMounted = false;
     };
   }, []);
+
+  const handleSaveAll = async () => {
+    setIsSavingAll(true);
+    setSaveAllFeedback("");
+
+    try {
+      const updates = studies.map((s, idx) => ({
+        slug: s.slug,
+        active: s.active !== false,
+        clickable: s.clickable !== false,
+        order: idx,
+      }));
+
+      const res = await fetch("/api/cms/save-all-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ updates }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to save changes");
+      }
+
+      setSaveAllFeedback("Semua pengaturan berhasil disimpan!");
+      setTimeout(() => setSaveAllFeedback(""), 4000);
+    } catch (err: any) {
+      console.error(err);
+      alert("Gagal menyimpan pengaturan: " + (err.message || "Silakan coba lagi"));
+    } finally {
+      setIsSavingAll(false);
+    }
+  };
 
   const handleMove = async (index: number, direction: "up" | "down") => {
     if (reordering) return;
@@ -184,13 +218,48 @@ export default function CMSCaseStudyTable({ initialStudies }: CMSCaseStudyTableP
 
       {/* Case Studies Table / Editorial List */}
       <div className="overflow-hidden rounded-xl border border-black/8 bg-white shadow-xs">
-        <div className="border-b border-black/6 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-          <h2 className="text-sm font-semibold tracking-tight text-neutral-900">
-            All Case Studies
-          </h2>
-          <span className="text-xs text-neutral-500">
-            <strong>Active:</strong> tampil di landing page &nbsp;|&nbsp; <strong>Clickable:</strong> dapat diklik untuk buka detail
-          </span>
+        <div className="border-b border-black/6 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight text-neutral-900">
+              All Case Studies
+            </h2>
+            <span className="text-xs text-neutral-500">
+              <strong>Visibility:</strong> tampil di landing page &nbsp;|&nbsp; <strong>Interaction:</strong> dapat diklik untuk buka detail
+            </span>
+          </div>
+
+          {/* Save All Changes Button */}
+          <div className="flex items-center gap-3">
+            {saveAllFeedback && (
+              <span className="text-xs font-medium text-emerald-600 animate-pulse">
+                ✓ {saveAllFeedback}
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={isSavingAll}
+              onClick={handleSaveAll}
+              className={`inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-neutral-800 active:scale-98 ${
+                isSavingAll ? "opacity-60 cursor-not-allowed" : ""
+              }`}
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>
+              <span>{isSavingAll ? "Saving..." : "Save All Changes"}</span>
+            </button>
+          </div>
         </div>
 
         <div className="divide-y divide-black/6">
