@@ -190,15 +190,55 @@ export default function RichTextEditor({
     }
   };
 
-  // Step 1: User selects an image file
+  // Step 1: User selects an image or gif file
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // Check if file is an animated GIF
+    const isGif = file.type === "image/gif" || file.name.toLowerCase().endsWith(".gif");
+
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       const result = event.target?.result as string;
-      if (result) {
+      if (!result) return;
+
+      if (isGif) {
+        // GIF files skip the static canvas crop to preserve frame animation
+        setIsUploading(true);
+        try {
+          const res = await fetch("/api/cms/upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              imageBase64: result,
+              filename: file.name,
+            }),
+          });
+          const uploadData = await res.json();
+          const imageUrl = uploadData.url || result;
+
+          if (contentEditableRef.current) {
+            const wrapper = document.createElement("div");
+            wrapper.innerHTML =
+              `<div class="media-embed-wrap align-center size-full" contenteditable="false">` +
+              `<button class="media-delete-btn" title="Delete image">✕</button>` +
+              `<img src="${imageUrl}" alt="Case study visual" class="rounded-xl object-contain bg-[#f5f5f5]" />` +
+              `</div>`;
+            const embedNode = wrapper.firstChild as Node;
+            justInsertedLocally.current = true;
+            contentEditableRef.current.appendChild(embedNode);
+            placeCursorAfter(embedNode, contentEditableRef.current);
+            handleInput();
+          }
+        } catch (err) {
+          console.error("Failed to upload GIF", err);
+          alert("Gagal mengupload file GIF. Silakan coba lagi.");
+        } finally {
+          setIsUploading(false);
+        }
+      } else {
+        // Static images open the interactive crop modal
         setPendingCrop({
           file,
           rawBase64: result,
@@ -486,11 +526,11 @@ export default function RichTextEditor({
             <span className="text-[11px] font-medium">Link</span>
           </button>
 
-          {/* Upload Image Button */}
+          {/* Upload Image / GIF Button */}
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            title="Upload image and crop"
+            title="Upload image or animated GIF"
             className="flex h-7 px-2.5 items-center gap-1.5 rounded bg-neutral-900 hover:bg-neutral-800 text-white font-medium shadow-2xs"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -498,12 +538,12 @@ export default function RichTextEditor({
               <circle cx="8.5" cy="8.5" r="1.5" />
               <polyline points="21 15 16 10 5 21" />
             </svg>
-            <span className="text-[11px]">Image</span>
+            <span className="text-[11px]">{isUploading ? "Uploading..." : "Image / GIF"}</span>
           </button>
           <input
             type="file"
             ref={fileInputRef}
-            accept="image/*"
+            accept="image/*,.gif"
             className="hidden"
             onChange={handleFileSelect}
           />

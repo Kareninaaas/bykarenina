@@ -49,6 +49,32 @@ export default function CaseStudyArticle({
           <h1 className="mt-8 font-sans text-[28px] font-semibold leading-9 tracking-[-0.3px] text-[#363636] md:text-[32px] md:leading-10">
             {study.title}
           </h1>
+
+          {/* Optional Live Product Button */}
+          {study.liveUrl && (
+            <div className="mt-4">
+              <a
+                href={study.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-neutral-900 px-4 py-2 font-mono text-xs font-medium text-white transition hover:bg-neutral-800 hover:border-black/30 shadow-xs"
+              >
+                <span>Live Product</span>
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M7 17l9.2-9.2M17 17V7H7" />
+                </svg>
+              </a>
+            </div>
+          )}
         </header>
 
         {study.sections.map((section) => (

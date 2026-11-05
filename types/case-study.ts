@@ -26,6 +26,8 @@ export interface CaseStudy {
   title: string;
   /** Short summary or teaser shown below the title on the landing page card. */
   summary?: string;
+  /** Optional external link to live product/website */
+  liveUrl?: string;
   sections: CaseStudySection[];
   /** Whether the case study is displayed on the landing page. Defaults to true. */
   active?: boolean;

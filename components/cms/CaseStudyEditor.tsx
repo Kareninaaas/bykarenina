@@ -507,6 +507,31 @@ export default function CaseStudyEditor({ initialData }: CaseStudyEditorProps) {
 
             <div>
               <label className="text-xs font-semibold text-neutral-700">
+                Live Product URL (Tautan Langsung / Website Produk)
+              </label>
+              <div className="relative mt-1">
+                <input
+                  type="url"
+                  value={data.liveUrl || ""}
+                  onChange={(e) => handleFieldChange("liveUrl", e.target.value)}
+                  placeholder="https://example.com atau link aplikasi live..."
+                  className="w-full rounded-lg border border-black/15 bg-white px-3.5 py-2 pl-8 text-xs text-neutral-800 transition focus:border-black focus:outline-none"
+                />
+                <span className="pointer-events-none absolute left-2.5 top-2.5 text-neutral-400">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                  </svg>
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-neutral-400">
+                Tombol &quot;View Live Product&quot; akan otomatis muncul di bawah judul pada halaman detail case study.
+              </p>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-neutral-700">
                 Card Description (Ringkasan pada Kartu Landing Page)
               </label>
               <textarea
