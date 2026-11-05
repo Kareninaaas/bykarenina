@@ -3,6 +3,9 @@ import path from "path";
 import { NextResponse } from "next/server";
 import type { CaseStudy } from "@/types/case-study";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 // Directory to store saved CMS changes
 const CMS_STORAGE_DIR = path.join(process.cwd(), "data", ".cms_store");
 
@@ -25,6 +28,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, slug: study.slug });
   } catch (error: any) {
+    console.error("Save API error:", error);
     return NextResponse.json({ error: error.message || "Failed to save" }, { status: 500 });
   }
 }

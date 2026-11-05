@@ -235,54 +235,63 @@ export default function RichTextEditor({
   };
 
   // Step 1: User selects an image or gif file
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     // Check if file is an animated GIF
-    const isGif = file.type === "image/gif" || file.name.toLowerCase().endsWith(".gif");
+    const isGif =
+      file.type === "image/gif" || file.name.toLowerCase().endsWith(".gif");
 
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const result = event.target?.result as string;
-      if (!result) return;
+    if (isGif) {
+      // GIF files bypass canvas crop and use direct FormData upload (handles large multi-frame files cleanly)
+      setIsUploading(true);
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
 
-      if (isGif) {
-        // GIF files skip the static canvas crop to preserve frame animation
-        setIsUploading(true);
-        try {
-          const res = await fetch("/api/cms/upload", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              imageBase64: result,
-              filename: file.name,
-            }),
-          });
-          const uploadData = await res.json();
-          const imageUrl = uploadData.url || result;
+        const res = await fetch("/api/cms/upload", {
+          method: "POST",
+          body: formData,
+        });
 
-          if (contentEditableRef.current) {
-            const wrapper = document.createElement("div");
-            wrapper.innerHTML =
-              `<div class="media-embed-wrap align-center size-full" contenteditable="false">` +
-              `<button class="media-delete-btn" title="Delete image">✕</button>` +
-              `<img src="${imageUrl}" alt="Case study visual" class="rounded-xl object-contain bg-[#f5f5f5]" />` +
-              `</div>`;
-            const embedNode = wrapper.firstChild as Node;
-            justInsertedLocally.current = true;
-            insertNodeAtCursor(embedNode);
-            placeCursorAfter(embedNode, contentEditableRef.current);
-            handleInput();
-          }
-        } catch (err) {
-          console.error("Failed to upload GIF", err);
-          alert("Gagal mengupload file GIF. Silakan coba lagi.");
-        } finally {
-          setIsUploading(false);
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || `Server error (${res.status})`);
         }
-      } else {
-        // Static images open the interactive crop modal
+
+        const uploadData = await res.json();
+        const imageUrl = uploadData.url;
+        if (!imageUrl) throw new Error("Server tidak mengembalikan URL gambar.");
+
+        if (contentEditableRef.current) {
+          const wrapper = document.createElement("div");
+          wrapper.innerHTML =
+            `<div class="media-embed-wrap align-center size-full" contenteditable="false">` +
+            `<button class="media-delete-btn" title="Delete image">✕</button>` +
+            `<img src="${imageUrl}" alt="Case study visual" class="rounded-xl object-contain bg-[#f5f5f5]" />` +
+            `</div>`;
+          const embedNode = wrapper.firstChild as Node;
+          justInsertedLocally.current = true;
+          insertNodeAtCursor(embedNode);
+          placeCursorAfter(embedNode, contentEditableRef.current);
+          handleInput();
+        }
+      } catch (err: any) {
+        console.error("Failed to upload GIF", err);
+        alert(`Gagal mengupload GIF: ${err.message || "Silakan coba lagi."}`);
+      } finally {
+        setIsUploading(false);
+      }
+      e.target.value = "";
+      return;
+    }
+
+    // Static images open the interactive crop modal
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const result = event.target?.result as string;
+      if (result) {
         setPendingCrop({
           file,
           rawBase64: result,
