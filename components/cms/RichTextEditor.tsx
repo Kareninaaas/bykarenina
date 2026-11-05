@@ -63,6 +63,50 @@ export default function RichTextEditor({
   const [videoSize, setVideoSize] = useState<MediaSize>("size-full");
   const [videoError, setVideoError] = useState<string>("");
 
+  // Saved caret Range when user triggers an upload / embed action
+  const savedSelectionRange = useRef<Range | null>(null);
+
+  // Helper to save current cursor position if inside THIS editor
+  const saveCurrentSelection = () => {
+    try {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || !contentEditableRef.current) return;
+      const range = sel.getRangeAt(0);
+      if (contentEditableRef.current.contains(range.commonAncestorContainer)) {
+        savedSelectionRange.current = range.cloneRange();
+      }
+    } catch (e) {
+      console.warn("Could not save selection range", e);
+    }
+  };
+
+  // Helper: Insert an element node at the saved cursor position (or append if none)
+  const insertNodeAtCursor = (node: Node) => {
+    if (!contentEditableRef.current) return;
+    const editor = contentEditableRef.current;
+
+    let inserted = false;
+    if (savedSelectionRange.current) {
+      try {
+        const range = savedSelectionRange.current;
+        // Verify range is still connected to our editor DOM
+        if (editor.contains(range.commonAncestorContainer)) {
+          range.deleteContents();
+          range.insertNode(node);
+          inserted = true;
+        }
+      } catch (e) {
+        console.warn("Could not insert node at saved range", e);
+      }
+      savedSelectionRange.current = null;
+    }
+
+    if (!inserted) {
+      // Fallback: If no previous cursor or range invalid, append to bottom
+      editor.appendChild(node);
+    }
+  };
+
   // Track whether we just did a local DOM insert so we can skip the
   // prop-sync useEffect for that render cycle (prevents cross-section contamination).
   const justInsertedLocally = useRef<boolean>(false);
@@ -227,7 +271,7 @@ export default function RichTextEditor({
               `</div>`;
             const embedNode = wrapper.firstChild as Node;
             justInsertedLocally.current = true;
-            contentEditableRef.current.appendChild(embedNode);
+            insertNodeAtCursor(embedNode);
             placeCursorAfter(embedNode, contentEditableRef.current);
             handleInput();
           }
@@ -355,7 +399,7 @@ export default function RichTextEditor({
             `</div>`;
           const embedNode = wrapper.firstChild as Node;
           justInsertedLocally.current = true;
-          contentEditableRef.current.appendChild(embedNode);
+          insertNodeAtCursor(embedNode);
           // Place cursor after the embed so the user can keep typing
           placeCursorAfter(embedNode, contentEditableRef.current);
           handleInput();
@@ -395,7 +439,7 @@ export default function RichTextEditor({
         `</div>`;
       const embedNode = wrapper.firstChild as Node;
       justInsertedLocally.current = true;
-      contentEditableRef.current.appendChild(embedNode);
+      insertNodeAtCursor(embedNode);
       // Place cursor after the embed so the user can keep typing
       placeCursorAfter(embedNode, contentEditableRef.current);
       handleInput();
@@ -529,6 +573,7 @@ export default function RichTextEditor({
           {/* Upload Image / GIF Button */}
           <button
             type="button"
+            onMouseDown={saveCurrentSelection}
             onClick={() => fileInputRef.current?.click()}
             title="Upload image or animated GIF"
             className="flex h-7 px-2.5 items-center gap-1.5 rounded bg-neutral-900 hover:bg-neutral-800 text-white font-medium shadow-2xs"
@@ -551,6 +596,7 @@ export default function RichTextEditor({
           {/* YouTube Embed Button */}
           <button
             type="button"
+            onMouseDown={saveCurrentSelection}
             onClick={() => {
               setVideoUrl("");
               setVideoError("");
