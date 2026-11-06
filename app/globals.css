@@ -1,6 +1,4 @@
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
-@source "..";
+@import "tailwindcss";
 
 @theme {
   --font-sans: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -201,7 +199,7 @@ body {
 
 @media (max-width: 768px) {
   .scroll-track {
-    height: 250vh;
+    height: 380vh;
   }
 }
 
@@ -211,6 +209,7 @@ body {
   left: 0;
   width: 100%;
   height: 100vh;
+  height: 100svh;
   overflow: hidden;
   perspective: 2000px;
   perspective-origin: center center;
@@ -534,11 +533,14 @@ p {
 
 /* Cover */
 .cover h1 {
-  font-size: clamp(64px, 7vw, 80px);
-  line-height: .82;
+  font-size: clamp(48px, calc(var(--pw, 360px) * 0.175), 78px);
+  line-height: .86;
   font-weight: 800;
   letter-spacing: -.045em;
   margin-top: 6px;
+  max-width: 100%;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .cover .dot {
@@ -964,8 +966,7 @@ p {
 
 .exp-interest {
   margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px dashed var(--rule);
+  padding-top: 10px;
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -1099,7 +1100,7 @@ button.copy:focus-visible {
   }
 
   .cover h1 {
-    font-size: 56px;
+    font-size: clamp(38px, calc(var(--pw, 320px) * 0.17), 54px);
   }
 
   h2 {
@@ -1133,6 +1134,7 @@ body.no-scroll {
   padding: 24px 40px;
   background: transparent;
   pointer-events: none;
+  mix-blend-mode: difference;
 }
 
 .site-header * {
@@ -1144,7 +1146,7 @@ body.no-scroll {
   font-size: 15px;
   font-weight: 500;
   letter-spacing: 0.5px;
-  color: var(--ink);
+  color: #fff;
   text-decoration: none;
   transition: opacity 0.2s ease;
 }
@@ -1175,7 +1177,7 @@ body.no-scroll {
   font-size: 14px;
   font-weight: 400;
   letter-spacing: 0.5px;
-  color: var(--ink);
+  color: #fff;
   text-decoration: none;
   background: none;
   border: none;
@@ -1185,7 +1187,7 @@ body.no-scroll {
 }
 
 .nav-link:hover {
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 .nav-link.is-disabled {
@@ -1204,7 +1206,7 @@ body.no-scroll {
   border: none;
   padding: 8px;
   cursor: pointer;
-  color: var(--ink);
+  color: #fff;
   font-family: var(--f-mono);
   font-size: 14px;
   font-weight: 400;
@@ -1219,7 +1221,7 @@ body.no-scroll {
 }
 
 .menu-toggle:focus-visible {
-  outline: 1.5px solid var(--ink);
+  outline: 1.5px solid #fff;
   outline-offset: 3px;
 }
 
@@ -1673,5 +1675,76 @@ body.no-scroll {
 
   .works-archive-row .col-name {
     font-size: 11.5px;
+  }
+}
+
+/* ==========================================================================
+   Bottom Minimalist Scroll Signifier & Zig-Zag Progress Indicator
+   ========================================================================== */
+.scroll-signifier {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  background: transparent;
+  color: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.3s ease;
+}
+
+.scroll-signifier-text {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.scroll-zigzag-wrap {
+  display: flex;
+  align-items: center;
+  width: 58px;
+  height: 12px;
+}
+
+.scroll-zigzag-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.scroll-zigzag-bg {
+  stroke: rgba(255, 255, 255, 0.35);
+}
+
+.scroll-zigzag-active {
+  stroke: #fff;
+  transition: stroke-dashoffset 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (max-width: 768px) {
+  .scroll-signifier {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    gap: 10px;
+    z-index: 999;
+  }
+
+  .scroll-signifier-text {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+
+  .scroll-zigzag-wrap {
+    width: 48px;
+    height: 10px;
   }
 }

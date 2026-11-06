@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import { useScroll, useSpring } from "framer-motion";
+import { useScroll, useSpring, useMotionValueEvent } from "framer-motion";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Preloader from "../components/Preloader";
@@ -48,7 +48,20 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
   const [copyNote, setCopyNote] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [caseStudiesList, setCaseStudiesList] = useState(initialStudies);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [scrollProgressRatio, setScrollProgressRatio] = useState(0);
   const activeIdxRef = useRef(0);
+  const mobileSectionRefs = useRef([]);
+
+  // Check mobile viewport via matchMedia
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mql = window.matchMedia("(max-width: 768px)");
+    const updateMatch = (e) => setIsMobileViewport(e.matches);
+    setIsMobileViewport(mql.matches);
+    mql.addEventListener("change", updateMatch);
+    return () => mql.removeEventListener("change", updateMatch);
+  }, []);
 
   // Sync state if initialStudies changes
   useEffect(() => {
@@ -125,7 +138,7 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
       panels.push({
         type: "case-study",
         study,
-        folioCategory: `Work ${idx + 1}: ${study.overline?.split("·")[1]?.trim() || study.overline?.split("/")[0]?.trim() || "Case Study"}`,
+        folioCategory: `Work ${idx + 1}`,
       });
     });
 
@@ -195,36 +208,68 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
 
   const getDimensions = useCallback(() => {
     if (typeof window === "undefined") {
-      return { vw: 1200, vh: 800, pw: 300, ph: 500, isMobile: false };
+      return { vw: 1200, vh: 800, pw: 375, ph: 500, isMobile: false };
     }
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const isMobile = vw <= 768;
 
     let pw = 300;
-    let ph = 500;
+    let ph = 400;
+
     if (isMobile) {
-      pw = Math.min(vw * 0.85, 440);
-      ph = clamp(vh * 0.6, 340, 560);
+      // Mobile vertical fold: width takes up to 86% of vw, height strictly 4:3
+      pw = Math.min(vw * 0.86, 440);
+      ph = Math.round(pw * (4 / 3));
+
+      // Guard against card height overflowing screen: leave ample room for header and bottom signifier
+      const maxPh = Math.round(vh * 0.64);
+      if (ph > maxPh) {
+        ph = maxPh;
+        pw = Math.round(ph * 0.75);
+      }
     } else {
       const isTablet = vw <= 1080 || (vh > vw && vw <= 1200);
 
       if (isTablet) {
-        ph = clamp(vh * 0.58, 480, 680);
+        // Tablet: larger card while keeping 3:4 ratio
+        ph = clamp(vh * 0.68, 520, 780);
         pw = Math.round(ph * 0.75);
-        if (pw > vw * 0.44) {
-          pw = Math.round(vw * 0.42);
+
+        // Limit width to 48% vw so adjacent panels remain nicely visible
+        if (pw > vw * 0.48) {
+          pw = Math.round(vw * 0.46);
           ph = Math.round(pw * (4 / 3));
         }
-      } else if (vw >= 1440) {
-        pw = clamp(vw * 0.28, 380, 480);
-        ph = clamp(vh * 0.82, 540, 720);
-      } else if (vw >= 1100) {
-        pw = clamp(vw * 0.3, 340, 420);
-        ph = clamp(vh * 0.82, 540, 720);
       } else {
-        pw = clamp(vw * 0.34, 320, 380);
-        ph = clamp(vh * 0.82, 540, 720);
+        // Desktop horizontal fold: cards always maintain 3:4 aspect ratio (width:height = 3:4)
+        // Increased card size limits for a more prominent, readable presentation
+        let maxCardWidth = vw * 0.38;
+        if (vw >= 1600) {
+          maxCardWidth = clamp(vw * 0.35, 460, 580);
+        } else if (vw >= 1440) {
+          maxCardWidth = clamp(vw * 0.34, 420, 540);
+        } else if (vw >= 1100) {
+          maxCardWidth = clamp(vw * 0.34, 380, 480);
+        } else {
+          maxCardWidth = clamp(vw * 0.38, 340, 440);
+        }
+
+        // Height based on available viewport height (up to 85% vh, clamp between 580px - 820px)
+        ph = clamp(vh * 0.84, 580, 820);
+        pw = Math.round(ph * 0.75);
+
+        // Constrain width and recompute height to strictly preserve 3:4
+        if (pw > maxCardWidth) {
+          pw = Math.round(maxCardWidth);
+          ph = Math.round(pw * (4 / 3));
+        }
+
+        // Guard if resulting ph exceeds 86% of viewport height
+        if (ph > vh * 0.86) {
+          ph = Math.round(vh * 0.86);
+          pw = Math.round(ph * 0.75);
+        }
       }
     }
 
@@ -398,6 +443,57 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
     };
   }, [springProgress, getDimensions, totalPanels]);
 
+  // Mobile IntersectionObserver for ordinary document scroll sections
+  useEffect(() => {
+    if (!isMobileViewport) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            const idx = Number(entry.target.getAttribute("data-section-idx"));
+            if (!isNaN(idx)) {
+              activeIdxRef.current = idx;
+            }
+          }
+        });
+      },
+      {
+        threshold: 0.25,
+        rootMargin: "-10% 0px -10% 0px",
+      }
+    );
+
+    mobileSectionRefs.current.forEach((el) => {
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [isMobileViewport, totalPanels]);
+
+  // Overall page scroll progress ratio (for global zigzag indicator)
+  useEffect(() => {
+    let ticking = false;
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+          if (docHeight > 0) {
+            const ratio = clamp(window.scrollY / docHeight, 0, 1);
+            setScrollProgressRatio(ratio);
+          }
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   // Click on any panel
   const handlePanelClick = (idx) => {
     const panel = dynamicPanels[idx];
@@ -522,7 +618,7 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
             <p className="sub">
               Jakarta-based product designer. My work focuses on strategic and behavior design.
             </p>
-            <p>Tools: [Figma] [Antigravity] [Adobe] [Webflow] [Maze] [Jitter] [HTML/CSS] [Next.js] [React.js]</p>
+            <p>Tools: [Figma] [Antigravity] [Adobe] [Webflow] [Maze] [Jitter] [HTML/CSS] [Next.js]</p>
             <div className="cover-image-wrap">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -883,6 +979,40 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
             </div>
           </div>
         </main>
+      </div>
+
+      {/* Clean Bottom Text Signifier with Zig-Zag Scroll Progress Indicator */}
+      <div className="scroll-signifier" aria-label={`Scroll progress: ${Math.round(scrollProgressRatio * 100)}%`}>
+        <span className="scroll-signifier-text">Scroll down</span>
+        <div className="scroll-zigzag-wrap">
+          {/* Background subtle zig-zag path */}
+          <svg
+            className="scroll-zigzag-svg"
+            viewBox="0 0 64 12"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <path
+              d="M2 10 L10 2 L18 10 L26 2 L34 10 L42 2 L50 10 L58 2 L62 6"
+              className="scroll-zigzag-bg"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {/* Active zig-zag progress stroke filled via strokeDashoffset */}
+            <path
+              d="M2 10 L10 2 L18 10 L26 2 L34 10 L42 2 L50 10 L58 2 L62 6"
+              className="scroll-zigzag-active"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pathLength="100"
+              strokeDasharray="100"
+              strokeDashoffset={100 - Math.max(8, Math.round(scrollProgressRatio * 100))}
+            />
+          </svg>
+        </div>
       </div>
     </>
   );
