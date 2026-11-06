@@ -194,7 +194,11 @@ export default function CaseStudyEditor({ initialData }: CaseStudyEditorProps) {
     setSaveStatus("Saving changes...");
     try {
       // 1. Save to local storage for fast client fallback
-      localStorage.setItem(`cms_case_study_${data.slug}`, JSON.stringify(data));
+      try {
+        localStorage.setItem(`cms_case_study_${data.slug}`, JSON.stringify(data));
+      } catch (localErr) {
+        console.warn("Could not save to localStorage (quota or disabled):", localErr);
+      }
 
       // 2. Persist to server store via API
       const response = await fetch("/api/cms/save", {
@@ -206,15 +210,16 @@ export default function CaseStudyEditor({ initialData }: CaseStudyEditorProps) {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to persist changes");
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Server responded with ${response.status}`);
       }
 
       setSaveStatus("Changes saved and live in Case Study!");
       setTimeout(() => setSaveStatus(""), 4000);
     } catch (e: any) {
-      console.error(e);
-      setSaveStatus("Error saving changes. Please retry.");
-      setTimeout(() => setSaveStatus(""), 4000);
+      console.error("Save error:", e);
+      setSaveStatus(`Error saving changes: ${e.message || "Please retry"}`);
+      setTimeout(() => setSaveStatus(""), 5000);
     }
   };
 

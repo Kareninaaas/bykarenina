@@ -10,11 +10,69 @@ export const dynamic = "force-dynamic";
 
 // Directory to store local CMS changes backup
 const CMS_STORAGE_DIR = path.join(process.cwd(), "data", ".cms_store");
+const UPLOADS_DIR = path.join(process.cwd(), "public", "uploads");
 
 async function ensureDir() {
   try {
     await fs.mkdir(CMS_STORAGE_DIR, { recursive: true });
+    await fs.mkdir(UPLOADS_DIR, { recursive: true });
   } catch {}
+}
+
+/**
+ * Automatically extracts embedded raw base64 data URLs inside sections markdown,
+ * writes them to public/uploads, and replaces with clean URL links.
+ * This guarantees the document stays under Firestore's strict 1MB field/doc limit.
+ */
+async function extractAndCleanBase64Images(study: CaseStudy): Promise<CaseStudy> {
+  if (!study.sections || !Array.isArray(study.sections)) return study;
+
+  await ensureDir();
+
+  const cleanedSections = await Promise.all(
+    study.sections.map(async (sec) => {
+      if (!sec.markdown || !sec.markdown.includes("data:image")) return sec;
+
+      let markdown = sec.markdown;
+      const base64Regex = /data:image\/([a-zA-Z0-9+]+);base64,([^\x22'>\s]+)/g;
+      let match: RegExpExecArray | null;
+      const replacements: Array<{ matchStr: string; newUrl: string }> = [];
+
+      while ((match = base64Regex.exec(markdown)) !== null) {
+        const fullMatch = match[0];
+        const rawExt = match[1].toLowerCase();
+        const ext = rawExt.includes("jpeg") ? "jpg" : rawExt.includes("png") ? "png" : rawExt.includes("webp") ? "webp" : "jpg";
+        const base64Content = match[2];
+
+        try {
+          const buffer = Buffer.from(base64Content, "base64");
+          const filename = `${study.slug}-embedded-${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${ext}`;
+          const filePath = path.join(UPLOADS_DIR, filename);
+          await fs.writeFile(filePath, buffer);
+          replacements.push({
+            matchStr: fullMatch,
+            newUrl: `/uploads/${filename}`,
+          });
+        } catch (err) {
+          console.error("Failed to extract embedded image:", err);
+        }
+      }
+
+      for (const rep of replacements) {
+        markdown = markdown.split(rep.matchStr).join(rep.newUrl);
+      }
+
+      return {
+        ...sec,
+        markdown,
+      };
+    })
+  );
+
+  return {
+    ...study,
+    sections: cleanedSections,
+  };
 }
 
 export async function POST(request: Request) {
@@ -58,7 +116,7 @@ export async function POST(request: Request) {
       existingLocal = JSON.parse(existingContent);
     } catch {}
 
-    const payloadToSave: CaseStudy = {
+    const initialPayload: CaseStudy = {
       ...existingLocal,
       ...study,
       // If the incoming payload does not have 'order', keep the current order
@@ -68,6 +126,9 @@ export async function POST(request: Request) {
       // If the incoming payload does not have 'clickable', keep current clickable
       clickable: typeof study.clickable === "boolean" ? study.clickable : existingLocal.clickable,
     };
+
+    // Extract any embedded base64 images into physical files to adhere to Firestore document size limits
+    const payloadToSave = await extractAndCleanBase64Images(initialPayload);
 
     // 1. Primary Save: Cloud Firestore
     try {

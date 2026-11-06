@@ -1,4 +1,5 @@
 import { IBM_Plex_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import FirebaseAnalytics from "@/components/FirebaseAnalytics";
 import "./globals.css";
 
@@ -20,6 +21,7 @@ export default function RootLayout({ children }) {
       <body>
         <FirebaseAnalytics />
         {children}
+        <Analytics />
       </body>
     </html>
   );

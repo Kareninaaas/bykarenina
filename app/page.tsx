@@ -1,6 +1,7 @@
 import { getAllCaseStudies, sortCaseStudies } from "@/lib/cms-store";
 import PortfolioHome from "@/components/PortfolioHome";
 
+
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 

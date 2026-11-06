@@ -1,4 +1,4 @@
-﻿@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 @source "..";
 
@@ -937,6 +937,32 @@ p {
   color: var(--ink-soft);
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.exp-interest {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed var(--rule);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: 400 12.5px/1.45 var(--f-mono);
+  color: var(--ink-soft);
+}
+
+.exp-interest-label {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11.5px;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.exp-interest-text {
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .mail {

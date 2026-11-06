@@ -144,7 +144,7 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
     // Experience
     panels.push({
       type: "experience",
-      folioCategory: "Experience",
+      folioCategory: "About",
     });
 
     // Contact
@@ -559,16 +559,16 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
               {study.summary?.trim()
                 ? study.summary
                 : (() => {
-                    const raw =
-                      study.sections?.[1]?.markdown ||
-                      study.sections?.[0]?.markdown ||
-                      "";
-                    const clean = raw
-                      .replace(/<[^>]*>/g, " ")
-                      .replace(/[#*_`]/g, "")
-                      .trim();
-                    return clean ? clean.slice(0, 110) + "..." : study.title;
-                  })()}
+                  const raw =
+                    study.sections?.[1]?.markdown ||
+                    study.sections?.[0]?.markdown ||
+                    "";
+                  const clean = raw
+                    .replace(/<[^>]*>/g, " ")
+                    .replace(/[#*_`]/g, "")
+                    .trim();
+                  return clean ? clean.slice(0, 110) + "..." : study.title;
+                })()}
             </p>
             <div className="mock mock--image">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -708,10 +708,11 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
           onClick={() => handlePanelClick(panelIdx)}
         >
           <div className="inner">
+            <span className="eyebrow">Experience</span>
             <ol className="exp-list">
               <li className="exp-item">
                 <div className="exp-role">
-                  <b>UX Designer</b>
+                  <b>Product Designer</b>
                   <small>BusyPeople LLC · WA, Seattle</small>
                 </div>
                 <em className="exp-date">2024 – Now</em>
@@ -745,6 +746,13 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
                 <em className="exp-date">2021</em>
               </li>
             </ol>
+
+            <div className="exp-interest">
+              <span className="exp-interest-label">Interest:</span>
+              <span className="exp-interest-text">
+                Books (Design &amp; Islamic Philosophy), Gastronomy (Asian Cuisine), Technology
+              </span>
+            </div>
           </div>
           <div className="folio">
             <span>{panel.folioCategory}</span>
@@ -774,7 +782,7 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
                 Copy address
               </button>
               <a
-                href="https://drive.google.com/file/d/1ry7YjTKziIDcmBb_cTBZ_dn2MMILAD8f/view"
+                href="https://drive.google.com/file/d/1D96LuXdkLG9-LJehjeAV0HQZ2DuTQMFW/view?usp=sharing"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-resume"

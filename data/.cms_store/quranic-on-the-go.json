@@ -1,5 +1,4 @@
 {
-  "overline": "Edtech · Language Learning",
   "sections": [
     {
       "id": "role-timeline",
@@ -42,17 +41,18 @@
       "markdown": "<p dir=\"ltr\"><strong>1. Design for context, not just for the screen.</strong><br>\nUsers weren’t only driving. They were cooking, doing laundry, and exercising. Designing for real-life situations rather than a single use case shaped every decision, from the full-screen pause/play to the high-contrast layout.</p>\n<p dir=\"ltr\"><strong>2. Accessibility and accident prevention pull in opposite directions.</strong><br>\nLarge, easy-to-hit controls make the mode usable in motion, but they also make accidental taps more likely. I learned to treat this as a trade-off to balance, not a problem to solve once. Keeping the controls minimal (one big pause/play area, with settings moved before playback) was how I handled it.</p>\n<p dir=\"ltr\"><strong>3. Real feedback reveals what prototypes can’t.</strong><br>\nUsability testing confirmed the core flow worked. Community feedback then surfaced things I hadn’t anticipated: some users wanted a slower pace so they could focus on the road, and others wanted clearer, louder audio. This led to the Speed and Repetition controls introduced in onboarding.</p>\n<p dir=\"ltr\"><strong>4. Audio-first design needs different thinking.</strong><br>\nWith little or no visual attention available, timing becomes the interface. Decisions like the 3-second pause for recall mattered as much as any visual element.</p>"
     }
   ],
-  "liveUrl": "https://www.getquranic.com/",
-  "thumbnailUrl": "/saltmarsh-mockup.png",
-  "heroImageUrl": "/uploads/quranic-on-the-go-hero-png-1793793837212.png",
+  "order": 0,
+  "summary": "Designed to help learners keep up with vocabulary practice anytime and anywhere.",
   "client": {
     "name": "Quranic",
     "logoUrl": "/uploads/04-1793869438167.png"
   },
-  "slug": "quranic-on-the-go",
-  "summary": "Designed to help learners keep up with vocabulary practice anytime and anywhere.",
+  "liveUrl": "https://www.getquranic.com/",
+  "clickable": true,
   "title": "Quranic On-The-Go",
-  "order": 0,
   "active": true,
-  "clickable": true
+  "heroImageUrl": "/uploads/quranic-on-the-go-hero-png-1793793837212.png",
+  "thumbnailUrl": "/saltmarsh-mockup.png",
+  "overline": "Edtech · Language Learning",
+  "slug": "quranic-on-the-go"
 }
