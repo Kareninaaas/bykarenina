@@ -29,9 +29,32 @@
 /* Rich Text & Embedded Media Position Alignments */
 .media-embed-wrap {
   position: relative;
-  width: 100%;
+  width: 100% !important;
+  max-width: 100% !important;
   margin: 1.25rem 0;
   clear: both;
+  box-sizing: border-box;
+}
+
+/* Ensure all images and videos inside media embeds and case studies never overflow horizontally on mobile */
+.media-embed-wrap img,
+.media-embed-wrap video,
+.media-embed-wrap .video-container,
+.case-study-root img {
+  max-width: 100% !important;
+  height: auto !important;
+  box-sizing: border-box;
+}
+
+/* Override any fixed pixel widths/heights created during drag-resize in editor */
+@media (max-width: 768px) {
+  .media-embed-wrap,
+  .media-embed-wrap img,
+  .media-embed-wrap .video-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+  }
 }
 
 /* Hide delete button everywhere by default (specifically in public case study detail pages) */

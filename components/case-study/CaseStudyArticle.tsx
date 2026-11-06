@@ -28,14 +28,14 @@ export default function CaseStudyArticle({
         ) : null}
       </section>
 
-      <article className="mx-auto max-w-[640px] space-y-8 px-4 py-8 md:py-12">
+      <article className="mx-auto max-w-[640px] space-y-8 px-5 py-8 md:py-12 md:px-4">
         <header>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
             {study.client.logoUrl ? (
               <img
                 src={study.client.logoUrl}
                 alt={study.client.name}
-                className="h-8 w-auto"
+                className="max-h-8 max-w-[180px] w-auto object-contain shrink-0"
               />
             ) : (
               <span className="text-base font-semibold leading-6 text-[#363636]">
@@ -46,7 +46,7 @@ export default function CaseStudyArticle({
               {study.overline}
             </p>
           </div>
-          <h1 className="mt-8 font-sans text-[28px] font-semibold leading-9 tracking-[-0.3px] text-[#363636] md:text-[32px] md:leading-10">
+          <h1 className="mt-6 font-sans text-[28px] font-semibold leading-9 tracking-[-0.3px] text-[#363636] md:text-[32px] md:leading-10">
             {study.title}
           </h1>
 
