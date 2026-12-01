@@ -2,6 +2,7 @@ import type { CaseStudy } from "@/types/case-study";
 import CaseStudyNav from "@/components/CaseStudyNav";
 import NextCaseStudyRecommendations from "./NextCaseStudyRecommendations";
 import CaseStudyMarkdown from "./CaseStudyMarkdown";
+import CaseStudyPreloaderShell from "./CaseStudyPreloaderShell";
 
 export default function CaseStudyArticle({
   study,
@@ -11,7 +12,8 @@ export default function CaseStudyArticle({
   allStudies?: Record<string, CaseStudy>;
 }) {
   return (
-    <div className="case-study-root min-h-screen bg-white font-sans text-[#363636] antialiased">
+    <CaseStudyPreloaderShell key={study.slug}>
+      <div className="case-study-root min-h-screen bg-white font-sans text-[#363636] antialiased">
       {/* Restored Original Case Study Navigation Header with [back] and [index] drawer */}
       <CaseStudyNav sections={study.sections} />
 
@@ -93,5 +95,6 @@ export default function CaseStudyArticle({
         />
       </article>
     </div>
+    </CaseStudyPreloaderShell>
   );
 }

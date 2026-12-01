@@ -1,19 +1,64 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface PreloaderProps {
   onComplete?: () => void;
+  /** When defined, the preloader waits until both isReady and minDurationMs are satisfied. */
+  isReady?: boolean;
+  /** Optional 0-100 loading progress reported by the caller. */
+  assetProgress?: number;
+  /** Minimum display time in ms when controlled via isReady. */
+  minDurationMs?: number;
 }
 
-export default function Preloader({ onComplete }: PreloaderProps) {
+export default function Preloader({
+  onComplete,
+  isReady,
+  assetProgress = 0,
+  minDurationMs = 350,
+}: PreloaderProps) {
   const [progress, setProgress] = useState(0);
   const [isDone, setIsDone] = useState(false);
+
+  const isControlled = isReady !== undefined;
+  const readyRef = useRef(isReady);
+  readyRef.current = isReady;
+  const assetProgressRef = useRef(assetProgress);
+  assetProgressRef.current = assetProgress;
 
   useEffect(() => {
     // Lock scroll to prevent layout jump while loading
     document.body.classList.add("no-scroll");
+
+    if (isControlled) {
+      let minElapsed = false;
+      const minTimer = setTimeout(() => {
+        minElapsed = true;
+      }, minDurationMs);
+
+      let current = 0;
+      const interval = setInterval(() => {
+        if (readyRef.current && minElapsed) {
+          current = 100;
+          setProgress(100);
+          clearInterval(interval);
+          return;
+        }
+
+        const step = current < 65 ? 3 : Math.max(0.25, (92 - current) * 0.06);
+        const reported = Math.min(92, Math.max(0, assetProgressRef.current));
+        current = Math.min(92, Math.max(current + step, reported));
+        setProgress(Math.round(current));
+      }, 30);
+
+      return () => {
+        clearTimeout(minTimer);
+        clearInterval(interval);
+        document.body.classList.remove("no-scroll");
+      };
+    }
 
     // Total duration calibrated for ~1100ms
     const totalTicks = 35;
@@ -35,7 +80,7 @@ export default function Preloader({ onComplete }: PreloaderProps) {
       clearInterval(interval);
       document.body.classList.remove("no-scroll");
     };
-  }, []);
+  }, [isControlled, minDurationMs]);
 
   useEffect(() => {
     if (progress === 100) {
