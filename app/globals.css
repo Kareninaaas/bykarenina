@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-sans: var(--font-onest), "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-onest), "Onest", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Unlayered so these beat the zine element styles. Tailwind utilities live in a layer and lose to them. */
@@ -13,7 +14,7 @@
 .case-study-root h1,
 .case-study-root h2,
 .case-study-root h3 {
-  font-family: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-family: var(--font-onest), "Onest", ui-sans-serif, system-ui, sans-serif;
   text-wrap: pretty;
 }
 
@@ -145,20 +146,20 @@
 
 :root {
   color-scheme: light;
-  --desk: #f4f4f4;
+  --desk: #f99852;
   --paper: #ffffff;
   --paper-2: #f0f0f0;
   --ink: #000000;
   --ink-soft: #666666;
   --rule: rgba(0, 0, 0, .14);
   --pink: #000000;
-  --blue: #0507FD;
+  --blue: #006994;
   --on-blue: #ffffff;
   --chip-bg: rgba(0, 0, 0, .05);
 
-  --f-display: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --f-body: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --f-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --f-display: var(--font-onest), "Onest", ui-sans-serif, system-ui, sans-serif;
+  --f-body: var(--font-onest), "Onest", ui-sans-serif, system-ui, sans-serif;
+  --f-mono: var(--font-onest), "Onest", ui-sans-serif, system-ui, sans-serif;
 }
 
 * {
@@ -211,6 +212,13 @@ body {
   height: 100vh;
   height: 100svh;
   overflow: hidden;
+  background-color: var(--desk);
+  background-image:
+    url("/sky-noise.png"),
+    radial-gradient(ellipse 130% 55% at 50% 108%, rgba(102, 50, 20, 0.34) 0%, rgba(128, 66, 26, 0.16) 45%, transparent 78%),
+    linear-gradient(180deg, #fff3e3 0%, #f6cb6d 46%, #ea8f45 76%, #c6723a 100%);
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-size: 180px 180px, 100% 100%, 100% 100%;
   perspective: 2000px;
   perspective-origin: center center;
   transform-style: preserve-3d;
@@ -263,7 +271,11 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  background: var(--panel-bg);
+  border-radius: 24px;
+  background-color: var(--panel-bg);
+  background-image: url("/paper-texture.png");
+  background-repeat: repeat;
+  background-size: 200px 200px;
   color: var(--ink);
   transform-style: preserve-3d;
   backface-visibility: hidden;
@@ -303,6 +315,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   pointer-events: none;
   opacity: var(--crease-opacity, 0);
   background: linear-gradient(90deg,
@@ -318,6 +331,7 @@ body {
 .inner {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   overflow: hidden;
   padding: 30px 28px;
   display: flex;
@@ -571,6 +585,24 @@ p {
   gap: 0;
 }
 
+.cover-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 2px;
+  width: 52px;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.cover-band-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(-2px 0 4px rgba(0, 0, 0, 0.28));
+}
+
 .cover-header,
 .case-study-header {
   padding: 30px 28px 16px;
@@ -607,7 +639,7 @@ p {
   left: 0;
   width: var(--pw);
   height: var(--ph);
-  background: #ffffff;
+  background-color: #ffffff;
 }
 
 .about-hero {
@@ -635,7 +667,10 @@ p {
 .about-bottom-stack {
   position: relative;
   width: 100%;
-  background: #ffffff;
+  background-color: #ffffff;
+  background-image: url("/paper-texture.png");
+  background-repeat: repeat;
+  background-size: 200px 200px;
   z-index: 2;
   box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.12);
   border-top: 1px solid var(--rule);
@@ -645,7 +680,7 @@ p {
   width: 100%;
   margin: 0;
   padding: 12px 0 10px;
-  background: #ffffff;
+  background: transparent;
 }
 
 .about-bottom-stack .brands-marquee-label {
@@ -1041,6 +1076,38 @@ button.copy:focus-visible {
   flex-wrap: wrap;
 }
 
+.contact-socials {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.contact-social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 14px/1 var(--f-mono);
+  letter-spacing: 0.03em;
+  color: var(--on-blue);
+  opacity: 0.85;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+.contact-social-link:hover {
+  opacity: 1;
+}
+
+.contact-social-link:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
 .btn-resume {
   display: inline-flex;
   align-items: center;
@@ -1080,6 +1147,11 @@ button.copy:focus-visible {
   .case-study-inner {
     padding: 0;
     gap: 0;
+  }
+
+  .cover-band {
+    right: 0;
+    width: 42px;
   }
 
   .cover-header,
@@ -1716,8 +1788,7 @@ body.no-scroll {
   gap: 12px;
   padding: 0;
   background: transparent;
-  color: #fff;
-  mix-blend-mode: difference;
+  color: #000;
   pointer-events: none;
   user-select: none;
   transition: opacity 0.3s ease;
@@ -1729,7 +1800,7 @@ body.no-scroll {
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #fff;
+  color: #000;
   white-space: nowrap;
 }
 
@@ -1747,11 +1818,11 @@ body.no-scroll {
 }
 
 .scroll-zigzag-bg {
-  stroke: rgba(255, 255, 255, 0.35);
+  stroke: rgba(0, 0, 0, 0.25);
 }
 
 .scroll-zigzag-active {
-  stroke: #fff;
+  stroke: #000;
   transition: stroke-dashoffset 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
