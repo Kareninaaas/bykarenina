@@ -1,17 +1,11 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getCaseStudy } from "@/lib/cms-store";
+import { CMS_STORAGE_DIR, writeLocalCmsBackup } from "@/lib/cms-media";
 import { db } from "@/lib/firebase";
 import { doc, setDoc } from "firebase/firestore";
-
-const CMS_STORAGE_DIR = path.join(process.cwd(), "data", ".cms_store");
-
-async function ensureDir() {
-  try {
-    await fs.mkdir(CMS_STORAGE_DIR, { recursive: true });
-  } catch {}
-}
 
 export async function POST(request: Request) {
   try {
@@ -23,8 +17,6 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-
-    await ensureDir();
 
     // Update each case study with its new 0-indexed order
     const updatePromises = orderedSlugs.map(async (slug: string, index: number) => {
@@ -38,7 +30,7 @@ export async function POST(request: Request) {
         }
       }
 
-      // 2. Update local file backup
+      // 2. Update local file backup (skipped automatically on Vercel)
       try {
         const filePath = path.join(CMS_STORAGE_DIR, `${slug}.json`);
         let studyData: any = null;
@@ -52,7 +44,7 @@ export async function POST(request: Request) {
 
         if (studyData) {
           studyData.order = index;
-          await fs.writeFile(filePath, JSON.stringify(studyData, null, 2), "utf8");
+          await writeLocalCmsBackup(slug, studyData);
         }
       } catch (err) {
         console.error(`Failed to update local backup for ${slug}:`, err);
@@ -60,6 +52,9 @@ export async function POST(request: Request) {
     });
 
     await Promise.all(updatePromises);
+
+    revalidatePath("/");
+    revalidatePath("/case-study/[slug]", "page");
 
     return NextResponse.json({ success: true, orderedSlugs });
   } catch (error: any) {

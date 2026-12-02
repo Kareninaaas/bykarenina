@@ -1,18 +1,10 @@
-import { promises as fs } from "fs";
-import path from "path";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getCaseStudy } from "@/lib/cms-store";
+import { writeLocalCmsBackup } from "@/lib/cms-media";
 import { db } from "@/lib/firebase";
 import { doc, setDoc } from "firebase/firestore";
 import type { CaseStudy } from "@/types/case-study";
-
-const CMS_STORAGE_DIR = path.join(process.cwd(), "data", ".cms_store");
-
-async function ensureDir() {
-  try {
-    await fs.mkdir(CMS_STORAGE_DIR, { recursive: true });
-  } catch {}
-}
 
 export async function POST(request: Request) {
   try {
@@ -34,18 +26,28 @@ export async function POST(request: Request) {
       active,
     };
 
+    let firestoreSaved = false;
     if (db) {
       try {
         const docRef = doc(db, "case-studies", slug);
         await setDoc(docRef, { active }, { merge: true });
+        firestoreSaved = true;
       } catch (firestoreErr) {
         console.error("Firestore toggle-active update error:", firestoreErr);
       }
     }
 
-    await ensureDir();
-    const filePath = path.join(CMS_STORAGE_DIR, `${slug}.json`);
-    await fs.writeFile(filePath, JSON.stringify(updatedStudy, null, 2), "utf8");
+    const localSaved = await writeLocalCmsBackup(slug, updatedStudy);
+
+    if (!firestoreSaved && !localSaved) {
+      return NextResponse.json(
+        { error: "Failed to update active status in Firestore or local backup." },
+        { status: 500 }
+      );
+    }
+
+    revalidatePath("/");
+    revalidatePath(`/case-study/${slug}`);
 
     return NextResponse.json({ success: true, study: updatedStudy });
   } catch (error: any) {

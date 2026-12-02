@@ -1,20 +1,13 @@
-import { promises as fs } from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
+import { uploadCmsMedia } from "@/lib/cms-media";
 
-const UPLOADS_DIR = path.join(process.cwd(), "public", "uploads");
 const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB in bytes
 
 // Set max duration and config for large body uploads (up to 25MB)
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-async function ensureDir() {
-  try {
-    await fs.mkdir(UPLOADS_DIR, { recursive: true });
-  } catch {}
-}
 
 /**
  * Automatically compress image buffer to stay under 1MB (MAX_FILE_SIZE).
@@ -91,7 +84,6 @@ async function autoCompressImage(
 export async function POST(request: Request) {
   try {
     const contentType = request.headers.get("content-type") || "";
-    await ensureDir();
 
     let rawBuffer: Buffer;
     let originalExt = "png";
@@ -143,11 +135,7 @@ export async function POST(request: Request) {
       originalExt
     );
 
-    const uniqueFileName = `${baseFileName}-${Date.now()}.${finalExt}`;
-    const filePath = path.join(UPLOADS_DIR, uniqueFileName);
-
-    await fs.writeFile(filePath, finalBuffer);
-    const publicUrl = `/uploads/${uniqueFileName}`;
+    const publicUrl = await uploadCmsMedia(finalBuffer, baseFileName, finalExt);
     return NextResponse.json({ success: true, url: publicUrl });
   } catch (error: any) {
     console.error("Upload error:", error);

@@ -5,6 +5,10 @@ import CMSAuthGuard from "@/components/cms/CMSAuthGuard";
 export const metadata = {
   title: "CMS Dashboard | Studio Karenina",
   description: "Content Management System for Portfolio Case Studies",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function CMSLayout({ children }: { children: ReactNode }) {

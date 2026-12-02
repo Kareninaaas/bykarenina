@@ -1,23 +1,18 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import type { CaseStudy } from "@/types/case-study";
 import { db } from "@/lib/firebase";
-import { doc, setDoc, getDoc } from "firebase/firestore";
+import {
+  CMS_STORAGE_DIR,
+  uploadCmsMedia,
+  writeLocalCmsBackup,
+} from "@/lib/cms-media";
+import { doc, setDoc } from "firebase/firestore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-// Directory to store local CMS changes backup
-const CMS_STORAGE_DIR = path.join(process.cwd(), "data", ".cms_store");
-const UPLOADS_DIR = path.join(process.cwd(), "public", "uploads");
-
-async function ensureDir() {
-  try {
-    await fs.mkdir(CMS_STORAGE_DIR, { recursive: true });
-    await fs.mkdir(UPLOADS_DIR, { recursive: true });
-  } catch {}
-}
 
 /**
  * Automatically extracts embedded raw base64 data URLs inside sections markdown,
@@ -26,8 +21,6 @@ async function ensureDir() {
  */
 async function extractAndCleanBase64Images(study: CaseStudy): Promise<CaseStudy> {
   if (!study.sections || !Array.isArray(study.sections)) return study;
-
-  await ensureDir();
 
   const cleanedSections = await Promise.all(
     study.sections.map(async (sec) => {
@@ -46,12 +39,14 @@ async function extractAndCleanBase64Images(study: CaseStudy): Promise<CaseStudy>
 
         try {
           const buffer = Buffer.from(base64Content, "base64");
-          const filename = `${study.slug}-embedded-${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${ext}`;
-          const filePath = path.join(UPLOADS_DIR, filename);
-          await fs.writeFile(filePath, buffer);
+          const newUrl = await uploadCmsMedia(
+            buffer,
+            `${study.slug}-embedded`,
+            ext
+          );
           replacements.push({
             matchStr: fullMatch,
-            newUrl: `/uploads/${filename}`,
+            newUrl,
           });
         } catch (err) {
           console.error("Failed to extract embedded image:", err);
@@ -108,7 +103,6 @@ export async function POST(request: Request) {
     }
 
     // Preserve existing order or settings if not provided in the payload
-    await ensureDir();
     const filePath = path.join(CMS_STORAGE_DIR, `${safeSlug}.json`);
     let existingLocal: any = {};
     try {
@@ -131,19 +125,27 @@ export async function POST(request: Request) {
     const payloadToSave = await extractAndCleanBase64Images(initialPayload);
 
     // 1. Primary Save: Cloud Firestore
+    let firestoreSaved = false;
     try {
       const docRef = doc(db, "case-studies", safeSlug);
       await setDoc(docRef, payloadToSave, { merge: true });
+      firestoreSaved = true;
     } catch (fsErr) {
       console.error("Firestore save error:", fsErr);
     }
 
-    // 2. Secondary Local Backup: .cms_store
-    try {
-      await fs.writeFile(filePath, JSON.stringify(payloadToSave, null, 2), "utf8");
-    } catch (localErr) {
-      console.warn("Local disk backup save skipped or failed:", localErr);
+    // 2. Secondary Local Backup: .cms_store (skipped automatically on Vercel)
+    const localSaved = await writeLocalCmsBackup(safeSlug, payloadToSave);
+
+    if (!firestoreSaved && !localSaved) {
+      return NextResponse.json(
+        { error: "Failed to persist case study to Firestore or local backup." },
+        { status: 500 }
+      );
     }
+
+    revalidatePath("/");
+    revalidatePath(`/case-study/${safeSlug}`);
 
     return NextResponse.json({ success: true, slug: safeSlug });
   } catch (error: any) {

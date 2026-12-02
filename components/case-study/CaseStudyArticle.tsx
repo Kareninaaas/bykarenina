@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { CaseStudy } from "@/types/case-study";
 import CaseStudyNav from "@/components/CaseStudyNav";
 import NextCaseStudyRecommendations from "./NextCaseStudyRecommendations";
@@ -11,6 +12,9 @@ export default function CaseStudyArticle({
   study: CaseStudy;
   allStudies?: Record<string, CaseStudy>;
 }) {
+  const isLocalHero = study.heroImageUrl?.startsWith("/");
+  const isLocalLogo = study.client.logoUrl?.startsWith("/");
+
   return (
     <CaseStudyPreloaderShell key={study.slug}>
       <div className="case-study-root min-h-screen bg-white font-sans text-[#363636] antialiased">
@@ -21,11 +25,23 @@ export default function CaseStudyArticle({
       <section className="w-full bg-[#f6f6f6]" aria-label="Project showcase">
         {study.heroImageUrl ? (
           <div className="w-full">
-            <img
-              src={study.heroImageUrl}
-              alt={`${study.title} product showcase`}
-              className="w-full h-auto object-cover object-center block"
-            />
+            {isLocalHero ? (
+              <Image
+                src={study.heroImageUrl}
+                alt={`${study.title} product showcase`}
+                width={1600}
+                height={900}
+                sizes="100vw"
+                preload
+                className="w-full h-auto object-cover object-center block"
+              />
+            ) : (
+              <img
+                src={study.heroImageUrl}
+                alt={`${study.title} product showcase`}
+                className="w-full h-auto object-cover object-center block"
+              />
+            )}
           </div>
         ) : null}
       </section>
@@ -34,11 +50,23 @@ export default function CaseStudyArticle({
         <header>
           <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
             {study.client.logoUrl ? (
-              <img
-                src={study.client.logoUrl}
-                alt={study.client.name}
-                className="max-h-8 max-w-[180px] w-auto object-contain shrink-0"
-              />
+              isLocalLogo ? (
+                <Image
+                  src={study.client.logoUrl}
+                  alt={study.client.name}
+                  width={180}
+                  height={48}
+                  sizes="180px"
+                  preload
+                  className="max-h-8 max-w-[180px] w-auto object-contain shrink-0"
+                />
+              ) : (
+                <img
+                  src={study.client.logoUrl}
+                  alt={study.client.name}
+                  className="max-h-8 max-w-[180px] w-auto object-contain shrink-0"
+                />
+              )
             ) : (
               <span className="text-base font-semibold leading-6 text-[#363636]">
                 {study.client.name}

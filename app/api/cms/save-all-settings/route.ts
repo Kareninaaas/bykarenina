@@ -1,18 +1,10 @@
-import { promises as fs } from "fs";
-import path from "path";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getCaseStudy } from "@/lib/cms-store";
+import { writeLocalCmsBackup } from "@/lib/cms-media";
 import type { CaseStudy } from "@/types/case-study";
 import { db } from "@/lib/firebase";
 import { doc, setDoc } from "firebase/firestore";
-
-const CMS_STORAGE_DIR = path.join(process.cwd(), "data", ".cms_store");
-
-async function ensureDir() {
-  try {
-    await fs.mkdir(CMS_STORAGE_DIR, { recursive: true });
-  } catch {}
-}
 
 export async function POST(request: Request) {
   try {
@@ -24,8 +16,6 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-
-    await ensureDir();
 
     const savePromises = updates.map(async (item: { slug: string; active?: boolean; clickable?: boolean; order?: number }) => {
       const { slug, active, clickable, order } = item;
@@ -56,16 +46,14 @@ export async function POST(request: Request) {
         }
       }
 
-      // 2. Sync to local backup
-      try {
-        const filePath = path.join(CMS_STORAGE_DIR, `${slug}.json`);
-        await fs.writeFile(filePath, JSON.stringify(updatedStudy, null, 2), "utf8");
-      } catch (localErr) {
-        console.warn(`Local save-all-settings write failed for ${slug}:`, localErr);
-      }
+      // 2. Sync to local backup (skipped automatically on Vercel)
+      await writeLocalCmsBackup(slug, updatedStudy);
     });
 
     await Promise.all(savePromises);
+
+    revalidatePath("/");
+    revalidatePath("/case-study/[slug]", "page");
 
     return NextResponse.json({ success: true, count: updates.length });
   } catch (error: any) {

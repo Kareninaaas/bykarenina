@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useScroll, useSpring } from "framer-motion";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import Image from "next/image";
 import Navbar from "../components/Navbar";
 import Preloader from "../components/Preloader";
+import ContactContent from "./home/ContactContent";
 import { observeAssetsReady } from "@/lib/preload-assets";
 
 // Phase boundaries along the 550vh scroll progress (0 to 1)
@@ -49,15 +52,22 @@ function buildBandPath(dx, cy) {
  *     active?: boolean;
  *     clickable?: boolean;
  *   }>;
+ *   archiveContent?: import("react").ReactNode;
+ *   aboutContent?: import("react").ReactNode;
+ *   experienceContent?: import("react").ReactNode;
  * }} props
  */
-export default function PortfolioHome({ initialStudies = [] }) {
+export default function PortfolioHome({
+  initialStudies = [],
+  archiveContent = null,
+  aboutContent = null,
+  experienceContent = null,
+}) {
   const router = useRouter();
   const containerRef = useRef(null);
   const stageRef = useRef(null);
   const sceneRef = useRef(null);
   const zineRef = useRef(null);
-  const mailRef = useRef(null);
   const scrollSignifierRef = useRef(null);
   const zigzagActiveRef = useRef(null);
 
@@ -66,7 +76,6 @@ export default function PortfolioHome({ initialStudies = [] }) {
   // References to the visual card elements
   const cardsRef = useRef([]);
 
-  const [copyNote, setCopyNote] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [assetProgress, setAssetProgress] = useState(0);
   const [assetsReady, setAssetsReady] = useState(false);
@@ -80,7 +89,7 @@ export default function PortfolioHome({ initialStudies = [] }) {
         "/paper-texture.png",
         "/about-portrait.png",
       ],
-      timeoutMs: 18000,
+      timeoutMs: 6000,
       onProgress: setAssetProgress,
       onReady: () => setAssetsReady(true),
     });
@@ -346,38 +355,6 @@ export default function PortfolioHome({ initialStudies = [] }) {
     damping: 24,
     restDelta: 0.0001,
   });
-
-  const copyResetTimerRef = useRef(null);
-
-  const handleCopy = () => {
-    if (!mailRef.current) return;
-    const text = mailRef.current.textContent?.trim() || "";
-    const done = () => {
-      setCopyNote("Copied.");
-      if (copyResetTimerRef.current) clearTimeout(copyResetTimerRef.current);
-      copyResetTimerRef.current = setTimeout(() => setCopyNote(""), 2500);
-    };
-    const fallback = () => {
-      const r = document.createRange();
-      r.selectNodeContents(mailRef.current);
-      const sel = window.getSelection();
-      sel?.removeAllRanges();
-      sel?.addRange(r);
-      setCopyNote("Address selected. Press Ctrl or Cmd + C.");
-    };
-
-    try {
-      navigator.clipboard.writeText(text).then(done, fallback);
-    } catch {
-      fallback();
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      if (copyResetTimerRef.current) clearTimeout(copyResetTimerRef.current);
-    };
-  }, []);
 
   const getDimensions = useCallback(() => {
     if (typeof window === "undefined") {
@@ -646,62 +623,49 @@ export default function PortfolioHome({ initialStudies = [] }) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Click on any panel
-  const handlePanelClick = (idx) => {
-    const panel = dynamicPanels[idx];
-    if (panel?.type === "case-study") {
-      // If the case study is set to non-clickable, do not navigate to its detail page
-      if (panel.study.clickable === false) {
-        return;
-      }
-      triggerCursorClick();
-      if (activeIdxRef.current === idx) {
-        if (navTimerRef.current) clearTimeout(navTimerRef.current);
-        navTimerRef.current = setTimeout(() => {
-          router.push(`/case-study/${panel.study.slug}`);
-        }, 240);
-        return;
-      }
-    }
-
-    if (!containerRef.current) return;
-    const N = totalPanels;
-    const targetP = idx === 0 ? 0 : P_UNFOLD_END + (idx / Math.max(1, N - 1)) * (1 - P_UNFOLD_END);
-    const maxScroll = containerRef.current.scrollHeight - window.innerHeight;
-    window.scrollTo({
-      top: targetP * maxScroll,
-      behavior: "smooth",
-    });
-  };
+  // Smoothly scroll the leporello accordion to center a given panel
+  const scrollToPanel = useCallback(
+    (idx) => {
+      if (!containerRef.current) return;
+      const N = totalPanels;
+      const targetP = idx === 0 ? 0 : P_UNFOLD_END + (idx / Math.max(1, N - 1)) * (1 - P_UNFOLD_END);
+      const maxScroll = containerRef.current.scrollHeight - window.innerHeight;
+      window.scrollTo({
+        top: targetP * maxScroll,
+        behavior: "smooth",
+      });
+    },
+    [totalPanels]
+  );
 
   const handleNavAction = (target) => {
     switch (target) {
       case "cover":
-        handlePanelClick(0);
+        scrollToPanel(0);
         break;
       case "work": {
         // First case study panel (or archive if none)
         const firstWorkIdx = dynamicPanels.findIndex((p) => p.type === "case-study");
-        handlePanelClick(firstWorkIdx !== -1 ? firstWorkIdx : 1);
+        scrollToPanel(firstWorkIdx !== -1 ? firstWorkIdx : 1);
         break;
       }
       case "archive": {
         const archiveIdx = dynamicPanels.findIndex((p) => p.type === "archive");
-        handlePanelClick(archiveIdx !== -1 ? archiveIdx : 1);
+        scrollToPanel(archiveIdx !== -1 ? archiveIdx : 1);
         break;
       }
       case "about": {
         const aboutIdx = dynamicPanels.findIndex((p) => p.type === "about");
-        handlePanelClick(aboutIdx !== -1 ? aboutIdx : 2);
+        scrollToPanel(aboutIdx !== -1 ? aboutIdx : 2);
         break;
       }
       case "contact": {
         const contactIdx = dynamicPanels.findIndex((p) => p.type === "contact");
-        handlePanelClick(contactIdx !== -1 ? contactIdx : totalPanels - 1);
+        scrollToPanel(contactIdx !== -1 ? contactIdx : totalPanels - 1);
         break;
       }
       default:
-        handlePanelClick(0);
+        scrollToPanel(0);
     }
   };
 
@@ -749,66 +713,90 @@ export default function PortfolioHome({ initialStudies = [] }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [springProgress, totalPanels]);
 
+  // Shared wrapper for informational panels with a keyboard-focusable trigger button
+  const renderInfoPanel = (panelIdx, className, label, children) => (
+    <article
+      className={className}
+      ref={(el) => (cardsRef.current[panelIdx] = el)}
+      aria-label={label}
+    >
+      <button
+        type="button"
+        className="panel-card-trigger"
+        aria-label={`Focus ${label} panel`}
+        onClick={() => scrollToPanel(panelIdx)}
+        onFocus={() => {
+          if (activeIdxRef.current !== panelIdx) {
+            scrollToPanel(panelIdx);
+          }
+        }}
+      />
+      {children}
+    </article>
+  );
+
   // Helper function to render panel content by index
   const renderPanelCard = (panelIdx) => {
     const panel = dynamicPanels[panelIdx];
     if (!panel) return null;
 
     if (panel.type === "cover") {
-      return (
-        <article
-          className="panel-card blue cover active"
-          ref={(el) => (cardsRef.current[panelIdx] = el)}
-          aria-label="Cover"
-          onClick={() => handlePanelClick(panelIdx)}
-        >
-          <div className="inner cover-inner">
-            <div
-              className="cover-band"
-              aria-hidden="true"
-              onMouseMove={handleBandMouseMove}
-              onMouseLeave={handleBandMouseLeave}
-              onClick={(e) => e.stopPropagation()}
+      return renderInfoPanel(
+        panelIdx,
+        "panel-card blue cover active",
+        "Cover",
+        <div className="inner cover-inner">
+          <div
+            className="cover-band"
+            aria-hidden="true"
+            onMouseMove={handleBandMouseMove}
+            onMouseLeave={handleBandMouseLeave}
+          >
+            <svg
+              className="cover-band-svg"
+              viewBox="0 0 52 400"
+              preserveAspectRatio="none"
             >
-              <svg
-                className="cover-band-svg"
-                viewBox="0 0 52 400"
-                preserveAspectRatio="none"
-              >
-                <defs>
-                  <linearGradient id="coverBandGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#d95814" />
-                    <stop offset="22%" stopColor="#ff7d2c" />
-                    <stop offset="50%" stopColor="#ff964f" />
-                    <stop offset="80%" stopColor="#f56c1b" />
-                    <stop offset="100%" stopColor="#c2480b" />
-                  </linearGradient>
-                </defs>
-                <path
-                  ref={bandPathRef}
-                  d={buildBandPath(0, 200)}
-                  fill="url(#coverBandGrad)"
-                />
-              </svg>
-            </div>
-            <div className="cover-header">
-              <h1>Karenina</h1>
-              <p className="sub">
-                Jakarta-based product designer. My work focuses on strategic and behavior design.
-              </p>
-            </div>
-            <div className="cover-image-wrap">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/hero-image.gif"
-                alt="Hero animation for Karenina"
-                className="cover-image"
-                fetchPriority="high"
-                decoding="async"
+              <defs>
+                <linearGradient id="coverBandGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#d95814" />
+                  <stop offset="22%" stopColor="#ff7d2c" />
+                  <stop offset="50%" stopColor="#ff964f" />
+                  <stop offset="80%" stopColor="#f56c1b" />
+                  <stop offset="100%" stopColor="#c2480b" />
+                </linearGradient>
+              </defs>
+              <path
+                ref={bandPathRef}
+                d={buildBandPath(0, 200)}
+                fill="url(#coverBandGrad)"
               />
-            </div>
+            </svg>
           </div>
-        </article>
+          <div className="cover-header">
+            <h1>Karenina</h1>
+            <p className="sub">
+              Jakarta-based product designer. My work focuses on strategic and behavior design.
+            </p>
+          </div>
+          <div className="cover-image-wrap">
+            <video
+              src="/hero-image.mp4"
+              poster="/hero-poster.jpg"
+              className="cover-image"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              disablePictureInPicture
+              disableRemotePlayback
+              controlsList="nodownload nofullscreen noremoteplayback"
+              aria-label="Hero animation for Karenina"
+              onContextMenu={(e) => e.preventDefault()}
+            />
+          </div>
+        </div>
       );
     }
 
@@ -818,308 +806,99 @@ export default function PortfolioHome({ initialStudies = [] }) {
       const tags = study.overline?.split("·").map((t) => t.trim()) || ["Case Study"];
       const isClickable = study.clickable !== false;
 
-      return (
-        <article
-          className={`panel-card case-study-card ${isTint ? "tint" : ""} ${isClickable ? "case-study-card--clickable" : "cursor-default"
-            }`}
-          ref={(el) => (cardsRef.current[panelIdx] = el)}
-          aria-label={study.title}
-          onClick={() => handlePanelClick(panelIdx)}
-          onMouseEnter={isClickable ? handleCaseStudyMouseEnter : undefined}
-          onMouseMove={isClickable ? handleCaseStudyMouseMove : undefined}
-          onMouseLeave={isClickable ? handleCaseStudyMouseLeave : undefined}
-        >
-          <div className="inner case-study-inner">
-            <div className="case-study-header">
-              <div className="tags">
-                {tags.map((tag, i) => (
-                  <span key={i}>({tag})</span>
-                ))}
-              </div>
-              <h2>{study.title}</h2>
-              <p className="muted">{study.summary?.trim() || study.title}</p>
+      const innerContent = (
+        <div className="inner case-study-inner">
+          <div className="case-study-header">
+            <div className="tags">
+              {tags.map((tag, i) => (
+                <span key={i}>({tag})</span>
+              ))}
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <h2>{study.title}</h2>
+            <p className="muted">{study.summary?.trim() || study.title}</p>
+          </div>
+          {study.thumbnailUrl?.startsWith("/") ? (
+            <Image
+              src={study.thumbnailUrl}
+              alt={study.title}
+              width={955}
+              height={955}
+              sizes="(max-width: 768px) 86vw, 580px"
+              loading="lazy"
+              className="case-study-image"
+            />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={study.thumbnailUrl}
               alt={study.title}
-              className="case-study-image"
+              loading="lazy"
               decoding="async"
+              className="case-study-image"
             />
-          </div>
-        </article>
+          )}
+        </div>
+      );
+
+      if (!isClickable) {
+        return renderInfoPanel(
+          panelIdx,
+          `panel-card case-study-card ${isTint ? "tint" : ""} cursor-default`,
+          study.title,
+          innerContent
+        );
+      }
+
+      return (
+        <Link
+          href={`/case-study/${study.slug}`}
+          className={`panel-card case-study-card ${isTint ? "tint" : ""} case-study-card--clickable`}
+          ref={(el) => (cardsRef.current[panelIdx] = el)}
+          aria-label={`${study.title} — View case study`}
+          onFocus={() => {
+            if (activeIdxRef.current !== panelIdx) {
+              scrollToPanel(panelIdx);
+            }
+          }}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+              return;
+            }
+            if (e.detail > 0 && activeIdxRef.current !== panelIdx) {
+              e.preventDefault();
+              scrollToPanel(panelIdx);
+              return;
+            }
+            e.preventDefault();
+            triggerCursorClick();
+            if (navTimerRef.current) clearTimeout(navTimerRef.current);
+            navTimerRef.current = setTimeout(() => {
+              router.push(`/case-study/${study.slug}`);
+            }, 240);
+          }}
+          onMouseEnter={handleCaseStudyMouseEnter}
+          onMouseMove={handleCaseStudyMouseMove}
+          onMouseLeave={handleCaseStudyMouseLeave}
+        >
+          {innerContent}
+        </Link>
       );
     }
 
     if (panel.type === "archive") {
-      return (
-        <article
-          className="panel-card"
-          ref={(el) => (cardsRef.current[panelIdx] = el)}
-          aria-label="Other Design Works"
-          onClick={() => handlePanelClick(panelIdx)}
-        >
-          <div className="inner works-archive-inner">
-            <span className="eyebrow">Archive</span>
-            <div className="works-archive-container">
-              <div className="works-archive-header">
-                <div className="col-date">YEAR</div>
-                <div className="col-name">NAME</div>
-                <div className="col-cat">CATEGORY</div>
-              </div>
-
-              <div className="works-archive-list">
-                {[
-                  { date: "2026", name: "Temu Karsa", cat: "Legal Consultant", href: "https://www.temukarsa.com/" },
-                  { date: "2025", name: "Jarit", cat: "Fashion", href: "#" },
-                  { date: "2025", name: "Karacitra Indonesia", cat: "Cultural Publishing", href: "https://www.karacitra.id/" },
-                  { date: "2024", name: "Ros Pesona Alam", cat: "Landscaping Service", href: "https://www.rospesonaalam.co.id/" },
-                  { date: "2024", name: "Sericomplongan", cat: "Culture Documentary", href: "#" },
-                  { date: "2024", name: "Emteka", cat: "Educational Technology", href: "https://www.emteka.id/" },
-                  { date: "2022", name: "Narasi Academy", cat: "News & Media", href: "https://narasi.tv/academy" },
-                ].map((item, idx) => (
-                  <a
-                    key={idx}
-                    href={item.href}
-                    target={item.href && item.href !== "#" ? "_blank" : undefined}
-                    rel={item.href && item.href !== "#" ? "noopener noreferrer" : undefined}
-                    className="works-archive-row"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (!item.href || item.href === "#") {
-                        e.preventDefault();
-                      }
-                    }}
-                  >
-                    <span className="col-date">{item.date}</span>
-                    <span className="col-name">{item.name}</span>
-                    <span className="col-cat">{item.cat}</span>
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-        </article>
-      );
+      return renderInfoPanel(panelIdx, "panel-card", "Other Design Works", archiveContent);
     }
 
     if (panel.type === "about") {
-      return (
-        <article
-          className="panel-card about-card"
-          ref={(el) => (cardsRef.current[panelIdx] = el)}
-          aria-label="About"
-          onClick={() => handlePanelClick(panelIdx)}
-        >
-          <div className="about-hero">
-            <h2>“What if we tried something different?”</h2>
-            <p className="lede">
-              It’s the question I’ve kept asking myself throughout five years of designing.
-            </p>
-          </div>
-
-          <div className="about-bottom-stack">
-            <div className="brands-marquee-wrap">
-              <span className="brands-marquee-label">Clients & Brands</span>
-              <div className="brands-marquee" aria-label="Brand partners carousel">
-                <div className="brands-track">
-                  {[
-                    "01.png", "02.png", "03.png", "04.png", "05.png",
-                    "07.png", "08.png", "09.png", "11.png", "12.png",
-                    "13.png", "14.png", "15.png", "16.png", "17.png"
-                  ].concat([
-                    "01.png", "02.png", "03.png", "04.png", "05.png",
-                    "07.png", "08.png", "09.png", "11.png", "12.png",
-                    "13.png", "14.png", "15.png", "16.png", "17.png"
-                  ]).map((file, i) => (
-                    <div key={i} className="brand-logo-item">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={`/brands/${file}`}
-                        alt={`Client brand ${file.replace('.png', '')}`}
-                        className="brand-logo-img"
-                        decoding="async"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-      );
+      return renderInfoPanel(panelIdx, "panel-card about-card", "About", aboutContent);
     }
 
     if (panel.type === "experience") {
-      return (
-        <article
-          className="panel-card tint"
-          ref={(el) => (cardsRef.current[panelIdx] = el)}
-          aria-label="Work Experience"
-          onClick={() => handlePanelClick(panelIdx)}
-        >
-          <div className="inner">
-            <span className="eyebrow">Experience</span>
-            <ol className="exp-list">
-              <li className="exp-item">
-                <div className="exp-role">
-                  <b>Sr. UX & Motion Designer</b>
-                  <small>BusyPeople LLC · WA, Seattle</small>
-                </div>
-                <em className="exp-date">2024 – Now</em>
-              </li>
-              <li className="exp-item">
-                <div className="exp-role">
-                  <b>Technical Writer</b>
-                  <small>Perum Peruri · Jakarta</small>
-                </div>
-                <em className="exp-date">2025 – 2026</em>
-              </li>
-              <li className="exp-item">
-                <div className="exp-role">
-                  <b>UI/UX Designer</b>
-                  <small>Telkom Indonesia · Jakarta</small>
-                </div>
-                <em className="exp-date">2022 – 2023</em>
-              </li>
-              <li className="exp-item">
-                <div className="exp-role">
-                  <b>UI/UX Designer</b>
-                  <small>Narasi TV · Jakarta</small>
-                </div>
-                <em className="exp-date">2021</em>
-              </li>
-              <li className="exp-item">
-                <div className="exp-role">
-                  <b>UI/UX Designer</b>
-                  <small>Weekend Inc · Jakarta</small>
-                </div>
-                <em className="exp-date">2021</em>
-              </li>
-            </ol>
-
-            <div className="exp-interest">
-              <span className="exp-interest-label">Interest:</span>
-              <span className="exp-interest-text">
-                Books (Design &amp; Islamic Philosophy), Gastronomy (Asian Cuisine), Technology
-              </span>
-            </div>
-          </div>
-        </article>
-      );
+      return renderInfoPanel(panelIdx, "panel-card tint", "Work Experience", experienceContent);
     }
 
     if (panel.type === "contact") {
-      return (
-        <article
-          className="panel-card blue contact-panel"
-          ref={(el) => (cardsRef.current[panelIdx] = el)}
-          aria-label="Contact"
-          onClick={() => handlePanelClick(panelIdx)}
-        >
-          <div className="inner">
-            <span className="eyebrow">Contact</span>
-            <h2>Got a project in mind?</h2>
-            <p className="lede">Let me know what you are making and when it has to exist.</p>
-            <button
-              type="button"
-              className="mail"
-              id="mail"
-              aria-label="Copy email address kareninaaas@gmail.com"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleCopy();
-              }}
-            >
-              <span className="mail-text" ref={mailRef}>
-                kareninaaas@gmail.com
-              </span>
-              <span className="mail-copy-icon" aria-hidden="true">
-                {copyNote === "Copied." ? (
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                ) : (
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                  </svg>
-                )}
-              </span>
-            </button>
-            <p
-              id="copyNote"
-              aria-live="polite"
-              style={{
-                font: "400 11px/1.4 var(--f-mono)",
-                minHeight: "1.4em",
-              }}
-            >
-              {copyNote}
-            </p>
-            <div className="contact-socials">
-              {[
-                {
-                  label: "Medium",
-                  href: "https://medium.com/@kareninaaas",
-                  path: "M13.54 12a6.8 6.8 0 0 1-6.77 6.82A6.8 6.8 0 0 1 0 12a6.8 6.8 0 0 1 6.77-6.82A6.8 6.8 0 0 1 13.54 12zm7.42 0c0 3.54-1.51 6.42-3.38 6.42-1.87 0-3.39-2.88-3.39-6.42s1.52-6.42 3.39-6.42 3.38 2.88 3.38 6.42M24 12c0 3.17-.53 5.75-1.19 5.75-.66 0-1.19-2.58-1.19-5.75s.53-5.75 1.19-5.75C23.47 6.25 24 8.83 24 12z",
-                },
-                {
-                  label: "Behance",
-                  href: "https://www.behance.net/kareninasp",
-                  fillRule: "evenodd",
-                  path: "M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zM5.6 8.1h3.6c1.55 0 2.45.68 2.45 1.95 0 .82-.42 1.42-1.12 1.72.92.3 1.42 1.02 1.42 1.98 0 1.4-1.08 2.15-2.8 2.15H5.6V8.1zm1.65 1.3v1.95h1.85c.68 0 1.08-.32 1.08-.97 0-.65-.4-.98-1.08-.98H7.25zm0 3.15v2.05h2.05c.72 0 1.15-.35 1.15-1.02 0-.68-.43-1.03-1.15-1.03H7.25zm6.6-4.5h3.2v.95h-3.2v-.95zm1.6 1.8c1.78 0 2.92 1.18 2.92 3.1 0 .14 0 .28-.02.4h-4.2c.08.88.62 1.42 1.45 1.42.6 0 1.02-.26 1.24-.7h1.42c-.34 1.18-1.35 1.88-2.72 1.88-1.85 0-3.04-1.22-3.04-3.05 0-1.82 1.22-3.05 2.95-3.05zm-1.3 2.4h2.6c-.08-.72-.56-1.2-1.28-1.2-.74 0-1.22.46-1.32 1.2z",
-                },
-                {
-                  label: "LinkedIn",
-                  href: "https://www.linkedin.com/in/karenina-santikaputri/",
-                  path: "M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z",
-                },
-              ].map(({ label, href, path, fillRule }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={label}
-                  className="contact-social-link"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    width="22"
-                    height="22"
-                    aria-hidden="true"
-                  >
-                    <path d={path} fillRule={fillRule} />
-                  </svg>
-                  <span>{label}</span>
-                </a>
-              ))}
-            </div>
-          </div>
-        </article>
-      );
+      return renderInfoPanel(panelIdx, "panel-card blue contact-panel", "Contact", <ContactContent />);
     }
 
     return null;

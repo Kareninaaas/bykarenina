@@ -1,9 +1,11 @@
 import { getAllCaseStudies, sortCaseStudies } from "@/lib/cms-store";
 import PortfolioHome from "@/components/PortfolioHome";
+import ArchiveContent from "@/components/home/ArchiveContent";
+import AboutContent from "@/components/home/AboutContent";
+import ExperienceContent from "@/components/home/ExperienceContent";
 
-
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Use ISR (1 hour) and invalidate on-demand via revalidatePath("/") from CMS mutations
+export const revalidate = 3600;
 
 export default async function Page() {
   const allStudies = await getAllCaseStudies();
@@ -35,6 +37,13 @@ export default async function Page() {
     };
   });
 
-  return <PortfolioHome initialStudies={summaryStudies} />;
+  return (
+    <PortfolioHome
+      initialStudies={summaryStudies}
+      archiveContent={<ArchiveContent />}
+      aboutContent={<AboutContent />}
+      experienceContent={<ExperienceContent />}
+    />
+  );
 }
 

@@ -1,11 +1,15 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/firebase";
+import {
+  CMS_STORAGE_DIR,
+  deleteLocalCmsBackup,
+  writeLocalCmsBackup,
+} from "@/lib/cms-media";
 import { doc, setDoc, deleteDoc } from "firebase/firestore";
 import { caseStudies as defaultCaseStudies } from "@/data/caseStudies";
-
-const CMS_STORAGE_DIR = path.join(process.cwd(), "data", ".cms_store");
 
 export async function POST(request: Request) {
   try {
@@ -20,6 +24,7 @@ export async function POST(request: Request) {
     const isHardcodedDefault = Boolean(defaultCaseStudies[slug]);
 
     // 1. Handle Firestore
+    let firestoreSaved = false;
     if (db) {
       try {
         const docRef = doc(db, "case-studies", slug);
@@ -30,30 +35,35 @@ export async function POST(request: Request) {
           // If it's a CMS-created document, delete it completely
           await deleteDoc(docRef);
         }
+        firestoreSaved = true;
       } catch (firestoreErr) {
         console.error(`Firestore delete error for ${slug}:`, firestoreErr);
       }
     }
 
-    // 2. Handle local JSON backup
-    try {
-      const filePath = path.join(CMS_STORAGE_DIR, `${slug}.json`);
-      if (isHardcodedDefault) {
-        let existingData: any = { slug };
-        try {
-          const content = await fs.readFile(filePath, "utf8");
-          existingData = JSON.parse(content);
-        } catch {}
-        existingData.deleted = true;
-        await fs.writeFile(filePath, JSON.stringify(existingData, null, 2), "utf8");
-      } else {
-        try {
-          await fs.unlink(filePath);
-        } catch {}
-      }
-    } catch (fsErr) {
-      console.error(`Local file delete error for ${slug}:`, fsErr);
+    if (!firestoreSaved && process.env.VERCEL === "1") {
+      return NextResponse.json(
+        { error: "Failed to delete case study in Firestore." },
+        { status: 500 }
+      );
     }
+
+    // 2. Handle local JSON backup (skipped automatically on Vercel)
+    if (isHardcodedDefault) {
+      let existingData: any = { slug };
+      try {
+        const filePath = path.join(CMS_STORAGE_DIR, `${slug}.json`);
+        const content = await fs.readFile(filePath, "utf8");
+        existingData = JSON.parse(content);
+      } catch {}
+      existingData.deleted = true;
+      await writeLocalCmsBackup(slug, existingData);
+    } else {
+      await deleteLocalCmsBackup(slug);
+    }
+
+    revalidatePath("/");
+    revalidatePath(`/case-study/${slug}`);
 
     return NextResponse.json({ success: true, slug });
   } catch (error: any) {

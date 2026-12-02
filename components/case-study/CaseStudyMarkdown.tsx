@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { Components } from "react-markdown";
 import Markdown from "react-markdown";
 
@@ -68,13 +69,28 @@ const components: Components = {
     if (!src || typeof src !== "string" || src.trim() === "") {
       return null;
     }
+    const isLocal = src.startsWith("/");
     return (
       <div className="media-embed-wrap align-center size-full my-4">
-        <img
-          src={src}
-          alt={alt ?? ""}
-          className="w-full rounded-2xl bg-[#f5f5f5] object-contain"
-        />
+        {isLocal ? (
+          <Image
+            src={src}
+            alt={alt ?? ""}
+            width={1280}
+            height={720}
+            sizes="(max-width: 640px) 100vw, 640px"
+            loading="lazy"
+            className="w-full h-auto rounded-2xl bg-[#f5f5f5] object-contain"
+          />
+        ) : (
+          <img
+            src={src}
+            alt={alt ?? ""}
+            loading="lazy"
+            decoding="async"
+            className="w-full rounded-2xl bg-[#f5f5f5] object-contain"
+          />
+        )}
       </div>
     );
   },
@@ -92,6 +108,9 @@ export default function CaseStudyMarkdown({ markdown }: { markdown: string }) {
 
     // Strip editor-only delete buttons from public display
     cleanedHtml = cleanedHtml.replace(/<button[^>]*class="[^"]*media-delete-btn[^"]*"[^>]*>.*?<\/button>/gi, "");
+
+    // Ensure embedded CMS images below the hero lazy-load and decode asynchronously
+    cleanedHtml = cleanedHtml.replace(/<img(?![^>]*\bloading=)/gi, '<img loading="lazy" decoding="async"');
 
     return (
       <div
