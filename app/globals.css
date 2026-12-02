@@ -47,6 +47,7 @@
 
 /* Override any fixed pixel widths/heights created during drag-resize in editor */
 @media (max-width: 768px) {
+
   .media-embed-wrap,
   .media-embed-wrap img,
   .media-embed-wrap .video-container {
@@ -658,6 +659,7 @@ p {
 }
 
 @media (hover: hover) and (pointer: fine) {
+
   .case-study-card--clickable,
   .case-study-card--clickable:hover,
   .case-study-card--clickable.active {
@@ -712,9 +714,11 @@ p {
   0% {
     transform: scale(1);
   }
+
   42% {
     transform: scale(1.42);
   }
+
   100% {
     transform: scale(1);
   }
@@ -1343,6 +1347,7 @@ body.no-scroll {
   .case-header {
     padding: 18px 20px;
   }
+
   .case-toc-drawer {
     top: 68px;
     right: 16px;
