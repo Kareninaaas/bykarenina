@@ -1,19 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import { useScroll, useSpring, useMotionValueEvent } from "framer-motion";
+import { useScroll, useSpring } from "framer-motion";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Preloader from "../components/Preloader";
-import {
-  quranicOnTheGo,
-  quranicGamification,
-  todoima,
-  serinaAi,
-} from "@/data/caseStudies";
 
-// Phase boundaries along the 600vh scroll progress (0 to 1)
-const P_UNFOLD_START = 0.0;
+// Phase boundaries along the 550vh scroll progress (0 to 1)
 const P_UNFOLD_END = 0.42;
 
 function clamp(v, a, b) {
@@ -44,21 +37,28 @@ function buildBandPath(dx, cy) {
   ].join(" ");
 }
 
-// Fallback initial case studies list
-const DEFAULT_STUDIES = [
-  quranicOnTheGo,
-  quranicGamification,
-  todoima,
-  serinaAi,
-];
-
-export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
+/**
+ * @param {{
+ *   initialStudies?: Array<{
+ *     slug: string;
+ *     title: string;
+ *     summary?: string;
+ *     overline?: string;
+ *     thumbnailUrl?: string;
+ *     active?: boolean;
+ *     clickable?: boolean;
+ *   }>;
+ * }} props
+ */
+export default function PortfolioHome({ initialStudies = [] }) {
   const router = useRouter();
   const containerRef = useRef(null);
   const stageRef = useRef(null);
   const sceneRef = useRef(null);
   const zineRef = useRef(null);
   const mailRef = useRef(null);
+  const scrollSignifierRef = useRef(null);
+  const zigzagActiveRef = useRef(null);
 
   // References to the nested hinge nodes
   const hingeNodesRef = useRef([]);
@@ -67,11 +67,7 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
 
   const [copyNote, setCopyNote] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-  const [caseStudiesList, setCaseStudiesList] = useState(initialStudies);
-  const [isMobileViewport, setIsMobileViewport] = useState(false);
-  const [scrollProgressRatio, setScrollProgressRatio] = useState(0);
   const activeIdxRef = useRef(0);
-  const mobileSectionRefs = useRef([]);
   const bandPathRef = useRef(null);
   const bandStateRef = useRef({
     targetDx: 0,
@@ -141,69 +137,134 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
     startBandLoop();
   };
 
-  // Check mobile viewport via matchMedia
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mql = window.matchMedia("(max-width: 768px)");
-    const updateMatch = (e) => setIsMobileViewport(e.matches);
-    setIsMobileViewport(mql.matches);
-    mql.addEventListener("change", updateMatch);
-    return () => mql.removeEventListener("change", updateMatch);
+  // Custom circular "CLICK ME" cursor for case study cards
+  const [cursorVisible, setCursorVisible] = useState(false);
+  const [cursorClicking, setCursorClicking] = useState(false);
+  const cursorPosRef = useRef(null);
+  const cursorStateRef = useRef({
+    tx: 0,
+    ty: 0,
+    cx: 0,
+    cy: 0,
+    active: false,
+    rafId: null,
+  });
+  const cursorPulseTimerRef = useRef(null);
+  const navTimerRef = useRef(null);
+
+  const startCursorLoop = useCallback(() => {
+    const state = cursorStateRef.current;
+    if (state.rafId !== null) return;
+
+    const tick = () => {
+      state.cx += (state.tx - state.cx) * 0.28;
+      state.cy += (state.ty - state.cy) * 0.28;
+
+      if (cursorPosRef.current) {
+        cursorPosRef.current.style.transform = `translate3d(${state.cx.toFixed(1)}px, ${state.cy.toFixed(1)}px, 0)`;
+      }
+
+      const settled =
+        Math.abs(state.tx - state.cx) < 0.2 &&
+        Math.abs(state.ty - state.cy) < 0.2;
+
+      if (!state.active && settled) {
+        state.rafId = null;
+        return;
+      }
+
+      state.rafId = window.requestAnimationFrame(tick);
+    };
+
+    state.rafId = window.requestAnimationFrame(tick);
   }, []);
 
-  // Sync state if initialStudies changes
   useEffect(() => {
-    if (initialStudies && initialStudies.length > 0) {
-      setCaseStudiesList(initialStudies);
+    const cursorState = cursorStateRef.current;
+    return () => {
+      if (cursorState.rafId !== null) cancelAnimationFrame(cursorState.rafId);
+      if (cursorPulseTimerRef.current) clearTimeout(cursorPulseTimerRef.current);
+      if (navTimerRef.current) clearTimeout(navTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!cursorVisible) return;
+    const hideIfOutside = () => {
+      const { tx, ty } = cursorStateRef.current;
+      const el = document.elementFromPoint(tx, ty);
+      if (!el?.closest?.(".case-study-card--clickable")) {
+        cursorStateRef.current.active = false;
+        setCursorVisible(false);
+      }
+    };
+    const handleBlur = () => {
+      cursorStateRef.current.active = false;
+      setCursorVisible(false);
+    };
+    window.addEventListener("scroll", hideIfOutside, { passive: true });
+    window.addEventListener("blur", handleBlur);
+    return () => {
+      window.removeEventListener("scroll", hideIfOutside);
+      window.removeEventListener("blur", handleBlur);
+    };
+  }, [cursorVisible]);
+
+  const handleCaseStudyMouseEnter = (e) => {
+    if (
+      typeof window !== "undefined" &&
+      !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    ) {
+      return;
     }
-  }, [initialStudies]);
-
-  // Fetch updated case studies and active statuses from CMS API
-  useEffect(() => {
-    let isMounted = true;
-    async function loadCaseStudies() {
-      try {
-        const res = await fetch("/api/case-studies", { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          // API returns sorted list directly (Array) or record object
-          let list = [];
-          if (Array.isArray(data)) {
-            list = data;
-          } else {
-            // Fallback if returned as object record
-            const orderedSlugs = [
-              "quranic-on-the-go",
-              "quranic-gamification",
-              "todoima",
-              "serina-ai",
-            ];
-            for (const slug of orderedSlugs) {
-              if (data[slug]) list.push(data[slug]);
-            }
-            Object.keys(data).forEach((slug) => {
-              if (!orderedSlugs.includes(slug)) list.push(data[slug]);
-            });
-          }
-
-          if (isMounted && list.length > 0) {
-            setCaseStudiesList(list);
-          }
-        }
-      } catch (e) {
-        console.error("Failed to fetch dynamic case studies:", e);
+    const state = cursorStateRef.current;
+    state.tx = e.clientX;
+    state.ty = e.clientY;
+    if (!state.active) {
+      state.cx = e.clientX;
+      state.cy = e.clientY;
+      if (cursorPosRef.current) {
+        cursorPosRef.current.style.transform = `translate3d(${state.cx.toFixed(1)}px, ${state.cy.toFixed(1)}px, 0)`;
       }
     }
-    loadCaseStudies();
-    return () => {
-      isMounted = false;
-    };
+    state.active = true;
+    setCursorVisible(true);
+    startCursorLoop();
+  };
+
+  const handleCaseStudyMouseMove = (e) => {
+    const state = cursorStateRef.current;
+    if (!state.active) {
+      handleCaseStudyMouseEnter(e);
+      return;
+    }
+    state.tx = e.clientX;
+    state.ty = e.clientY;
+    startCursorLoop();
+  };
+
+  const handleCaseStudyMouseLeave = () => {
+    cursorStateRef.current.active = false;
+    setCursorVisible(false);
+  };
+
+  const triggerCursorClick = useCallback(() => {
+    if (cursorPulseTimerRef.current) {
+      clearTimeout(cursorPulseTimerRef.current);
+    }
+    setCursorClicking(false);
+    window.requestAnimationFrame(() => {
+      setCursorClicking(true);
+    });
+    cursorPulseTimerRef.current = setTimeout(() => {
+      setCursorClicking(false);
+    }, 340);
   }, []);
 
   // Filter only active case studies (active !== false)
   const activeCaseStudies = useMemo(() => {
-    return caseStudiesList.filter((s) => s.active !== false);
-  }, [caseStudiesList]);
+    return (initialStudies || []).filter((s) => s.active !== false);
+  }, [initialStudies]);
 
   // Construct dynamic panels definition list:
   // 1: Cover
@@ -268,10 +329,16 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
     restDelta: 0.0001,
   });
 
+  const copyResetTimerRef = useRef(null);
+
   const handleCopy = () => {
     if (!mailRef.current) return;
     const text = mailRef.current.textContent?.trim() || "";
-    const done = () => setCopyNote("Copied.");
+    const done = () => {
+      setCopyNote("Copied.");
+      if (copyResetTimerRef.current) clearTimeout(copyResetTimerRef.current);
+      copyResetTimerRef.current = setTimeout(() => setCopyNote(""), 2500);
+    };
     const fallback = () => {
       const r = document.createRange();
       r.selectNodeContents(mailRef.current);
@@ -287,6 +354,12 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
       fallback();
     }
   };
+
+  useEffect(() => {
+    return () => {
+      if (copyResetTimerRef.current) clearTimeout(copyResetTimerRef.current);
+    };
+  }, []);
 
   const getDimensions = useCallback(() => {
     if (typeof window === "undefined") {
@@ -526,45 +599,23 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
     };
   }, [springProgress, getDimensions, totalPanels]);
 
-  // Mobile IntersectionObserver for ordinary document scroll sections
-  useEffect(() => {
-    if (!isMobileViewport) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            const idx = Number(entry.target.getAttribute("data-section-idx"));
-            if (!isNaN(idx)) {
-              activeIdxRef.current = idx;
-            }
-          }
-        });
-      },
-      {
-        threshold: 0.25,
-        rootMargin: "-10% 0px -10% 0px",
-      }
-    );
-
-    mobileSectionRefs.current.forEach((el) => {
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, [isMobileViewport, totalPanels]);
-
-  // Overall page scroll progress ratio (for global zigzag indicator)
+  // Overall page scroll progress ratio (updates SVG strokeDashoffset directly to avoid React re-renders)
   useEffect(() => {
     let ticking = false;
     const handleScroll = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
           const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-          if (docHeight > 0) {
-            const ratio = clamp(window.scrollY / docHeight, 0, 1);
-            setScrollProgressRatio(ratio);
+          const ratio = docHeight > 0 ? clamp(window.scrollY / docHeight, 0, 1) : 0;
+          const pct = Math.round(ratio * 100);
+          if (zigzagActiveRef.current) {
+            zigzagActiveRef.current.setAttribute(
+              "stroke-dashoffset",
+              String(100 - Math.max(8, pct))
+            );
+          }
+          if (scrollSignifierRef.current) {
+            scrollSignifierRef.current.setAttribute("aria-label", `Scroll progress: ${pct}%`);
           }
           ticking = false;
         });
@@ -585,8 +636,12 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
       if (panel.study.clickable === false) {
         return;
       }
+      triggerCursorClick();
       if (activeIdxRef.current === idx) {
-        router.push(`/case-study/${panel.study.slug}`);
+        if (navTimerRef.current) clearTimeout(navTimerRef.current);
+        navTimerRef.current = setTimeout(() => {
+          router.push(`/case-study/${panel.study.slug}`);
+        }, 240);
         return;
       }
     }
@@ -730,6 +785,8 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
                 src="/hero-image.gif"
                 alt="Hero animation for Karenina"
                 className="cover-image"
+                fetchPriority="high"
+                decoding="async"
               />
             </div>
           </div>
@@ -745,40 +802,31 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
 
       return (
         <article
-          className={`panel-card ${isTint ? "tint" : ""} ${!isClickable ? "cursor-default" : ""}`}
+          className={`panel-card case-study-card ${isTint ? "tint" : ""} ${isClickable ? "case-study-card--clickable" : "cursor-default"
+            }`}
           ref={(el) => (cardsRef.current[panelIdx] = el)}
           aria-label={study.title}
           onClick={() => handlePanelClick(panelIdx)}
+          onMouseEnter={isClickable ? handleCaseStudyMouseEnter : undefined}
+          onMouseMove={isClickable ? handleCaseStudyMouseMove : undefined}
+          onMouseLeave={isClickable ? handleCaseStudyMouseLeave : undefined}
         >
           <div className="inner case-study-inner">
             <div className="case-study-header">
-              <h2>{study.title}</h2>
-              <p className="muted">
-                {study.summary?.trim()
-                  ? study.summary
-                  : (() => {
-                    const raw =
-                      study.sections?.[1]?.markdown ||
-                      study.sections?.[0]?.markdown ||
-                      "";
-                    const clean = raw
-                      .replace(/<[^>]*>/g, " ")
-                      .replace(/[#*_`]/g, "")
-                      .trim();
-                    return clean ? clean.slice(0, 110) + "..." : study.title;
-                  })()}
-              </p>
               <div className="tags">
                 {tags.map((tag, i) => (
-                  <span key={i}>{tag}</span>
+                  <span key={i}>({tag})</span>
                 ))}
               </div>
+              <h2>{study.title}</h2>
+              <p className="muted">{study.summary?.trim() || study.title}</p>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={study.thumbnailUrl}
               alt={study.title}
               className="case-study-image"
+              decoding="async"
             />
           </div>
         </article>
@@ -873,6 +921,7 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
                         alt={`Client brand ${file.replace('.png', '')}`}
                         className="brand-logo-img"
                         loading="lazy"
+                        decoding="async"
                       />
                     </div>
                   ))}
@@ -897,7 +946,7 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
             <ol className="exp-list">
               <li className="exp-item">
                 <div className="exp-role">
-                  <b>Product Designer</b>
+                  <b>Sr. UX & Motion Designer</b>
                   <small>BusyPeople LLC · WA, Seattle</small>
                 </div>
                 <em className="exp-date">2024 – Now</em>
@@ -955,14 +1004,50 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
             <span className="eyebrow">Contact</span>
             <h2>Got a project in mind?</h2>
             <p className="lede">Let me know what you are making and when it has to exist.</p>
-            <div className="mail" id="mail" ref={mailRef}>
-              kareninaaas@gmail.com
-            </div>
-            <div className="contact-actions">
-              <button className="copy" id="copy" type="button" onClick={handleCopy}>
-                Copy address
-              </button>
-            </div>
+            <button
+              type="button"
+              className="mail"
+              id="mail"
+              aria-label="Copy email address kareninaaas@gmail.com"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleCopy();
+              }}
+            >
+              <span className="mail-text" ref={mailRef}>
+                kareninaaas@gmail.com
+              </span>
+              <span className="mail-copy-icon" aria-hidden="true">
+                {copyNote === "Copied." ? (
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                ) : (
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                )}
+              </span>
+            </button>
             <p
               id="copyNote"
               aria-live="polite"
@@ -1048,6 +1133,9 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
       {/* Minimalist Split Navigation Bar */}
       <Navbar onNavigate={handleNavAction} />
 
+      {/* Fixed full-viewport sky backdrop so gradient + noise always cover behind cards and scroll signifier */}
+      <div className="sky-backdrop" aria-hidden="true" />
+
       {/* Calibrated scroll container with touch-action: pan-y and responsive height */}
       <div ref={containerRef} className="scroll-track">
         <main
@@ -1071,7 +1159,7 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
       </div>
 
       {/* Clean Bottom Text Signifier with Zig-Zag Scroll Progress Indicator */}
-      <div className="scroll-signifier" aria-label={`Scroll progress: ${Math.round(scrollProgressRatio * 100)}%`}>
+      <div ref={scrollSignifierRef} className="scroll-signifier" aria-label="Scroll progress: 0%">
         <span className="scroll-signifier-text">Scroll down</span>
         <div className="scroll-zigzag-wrap">
           {/* Background subtle zig-zag path */}
@@ -1091,6 +1179,7 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
             />
             {/* Active zig-zag progress stroke filled via strokeDashoffset */}
             <path
+              ref={zigzagActiveRef}
               d="M2 10 L10 2 L18 10 L26 2 L34 10 L42 2 L50 10 L58 2 L62 6"
               className="scroll-zigzag-active"
               strokeWidth="2.2"
@@ -1098,9 +1187,19 @@ export default function PortfolioHome({ initialStudies = DEFAULT_STUDIES }) {
               strokeLinejoin="round"
               pathLength="100"
               strokeDasharray="100"
-              strokeDashoffset={100 - Math.max(8, Math.round(scrollProgressRatio * 100))}
+              strokeDashoffset={92}
             />
           </svg>
+        </div>
+      </div>
+      {/* Custom circular "CLICK ME" cursor for clickable case studies */}
+      <div ref={cursorPosRef} className="case-cursor-pos" aria-hidden="true">
+        <div
+          className={`case-cursor-circle ${cursorVisible ? "is-visible" : ""} ${cursorClicking ? "is-clicking" : ""
+            }`}
+        >
+          <span>CLICK</span>
+          <span>ME</span>
         </div>
       </div>
     </>
