@@ -5,6 +5,7 @@ import { useScroll, useSpring } from "framer-motion";
 import { useRouter } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Preloader from "../components/Preloader";
+import { observeAssetsReady } from "@/lib/preload-assets";
 
 // Phase boundaries along the 550vh scroll progress (0 to 1)
 const P_UNFOLD_END = 0.42;
@@ -67,6 +68,23 @@ export default function PortfolioHome({ initialStudies = [] }) {
 
   const [copyNote, setCopyNote] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [assetProgress, setAssetProgress] = useState(0);
+  const [assetsReady, setAssetsReady] = useState(false);
+
+  useEffect(() => {
+    return observeAssetsReady({
+      root: containerRef.current,
+      extraUrls: [
+        "/sky-noise.png",
+        "/hero-noise.png",
+        "/paper-texture.png",
+        "/about-portrait.png",
+      ],
+      timeoutMs: 18000,
+      onProgress: setAssetProgress,
+      onReady: () => setAssetsReady(true),
+    });
+  }, []);
   const activeIdxRef = useRef(0);
   const bandPathRef = useRef(null);
   const bandStateRef = useRef({
@@ -920,7 +938,6 @@ export default function PortfolioHome({ initialStudies = [] }) {
                         src={`/brands/${file}`}
                         alt={`Client brand ${file.replace('.png', '')}`}
                         className="brand-logo-img"
-                        loading="lazy"
                         decoding="async"
                       />
                     </div>
@@ -1127,8 +1144,15 @@ export default function PortfolioHome({ initialStudies = [] }) {
 
   return (
     <>
-      {/* Modern Diagonal Fill Preloader */}
-      {isLoading && <Preloader onComplete={() => setIsLoading(false)} />}
+      {/* Asset-aware fullscreen Preloader */}
+      {isLoading && (
+        <Preloader
+          isReady={assetsReady}
+          assetProgress={assetProgress}
+          minDurationMs={500}
+          onComplete={() => setIsLoading(false)}
+        />
+      )}
 
       {/* Minimalist Split Navigation Bar */}
       <Navbar onNavigate={handleNavAction} />
